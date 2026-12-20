@@ -1,6 +1,20 @@
 * {
   box-sizing: border-box;
 }
+[hidden] {
+  display: none !important;
+}
+#friction {
+  width: 100%;
+  padding: 7px 9px;
+  font-size: 13px;
+}
+#contactOptions .row {
+  margin-top: 9px;
+}
+#readings .row {
+  font-variant-numeric: tabular-nums;
+}
 @media (min-width: 851px) and (max-height: 835px) {
   body header {
     height: 54px;

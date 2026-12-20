@@ -7,7 +7,10 @@
     "dev": "vite",
     "build": "tsc && vite build && node tools/offline.ts",
     "study": "node tools/study.ts && node tools/midpoint.ts",
-    "browser": "node tools/browser.mjs"
+    "browser": "node tools/browser.mjs",
+    "study:02b": "node tools/contact-study.ts",
+    "perf:02b": "node tools/perf02b.ts",
+    "browser:02b": "node tools/browser02b.mjs"
   },
   "repository": {
     "type": "git",

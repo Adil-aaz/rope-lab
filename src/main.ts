@@ -3,20 +3,39 @@ import { dt, type Method } from './physics/model.ts'
 import { create, advance, type Scene } from './physics/scenes.ts'
 import { MidpointRelease } from './physics/midpoint.ts'
 import { metrics } from './physics/metrics.ts'
+import { demo, load, type Trial } from './physics/experiments.ts'
+import type { Contact } from './physics/contact.ts'
+type Mode = Scene | Trial
+function isTrial(id: Mode): id is Trial {
+  return id === 'floor' || id === 'wrap' || id === 'box'
+}
 const el = (s: string) => document.getElementById(s)!
 const input = (s: string) => el(s) as HTMLInputElement
 const view = viewer(el('view'))
-const labels: Record<Scene, [string, string]> = {
+const labels: Record<Mode, [string, string]> = {
+  wrap: [
+    'Обвод стойки',
+    'Две тяги по 0,25 Н · начальная скорость 0,36 м/с. Голубая метка движется с материалом.',
+  ],
+  floor: [
+    'Падение и скольжение',
+    'Высота 180 мм. От 0,4 до 0,6 с действует поперечная сила 0,6 Н. Затем верёвка свободна.',
+  ],
+  box: [
+    'Кромки коробки',
+    'Падение с боковой скоростью 0,3 м/с. Участки за кромками провисают под своим весом.',
+  ],
   sag: ['Свободный подвес', 'Вращайте сцену мышью, масштабируйте колесом. Сетка служит только ориентиром.'],
   A1: ['Собственный вес', 'Вертикальная верёвка · расчётное удлинение 7,0632 мм'],
   A2: ['Две опоры', 'Растяжение до 1% и 2% · ожидаемая тяга 1 и 2 Н'],
   A3: ['Изгиб консоли', 'Показаны 18 см у зажима · нагрузка 0,25 мН · прогиб 4,86 мм'],
   A4: ['Освобождение', 'Правый конец отпущен · растяжение 2% · начальная энергия 28,8 мДж'],
 }
-let id: Scene = 'sag',
+let id: Mode = 'wrap',
   method: Method = 'XPBD-block',
   n = 96,
-  r = create(id, n, method)
+  r = demo('wrap', n).r
+let contact: Contact | null = null
 let running = true,
   elapsed = 0,
   prev = performance.now(),
@@ -33,10 +52,24 @@ function play(on: boolean) {
     (on ? 'M6 5h4v14H6zm8 0h4v14h-4z' : 'M6 4v16l13-8z') +
     '"/></svg>'
   el('status').textContent = on ? 'Расчёт' : 'Пауза'
+  if (!on) display()
   prev = performance.now()
 }
 function reset() {
-  r = create(id, n, method)
+  if (isTrial(id)) {
+    const trial = demo(id, n)
+    r = trial.r
+    contact = trial.c
+    const [s, k] = input('friction').value.split(',').map(Number)
+    contact.staticMu = s
+    contact.kineticMu = k
+  } else {
+    r = create(id, n, method)
+    contact = null
+  }
+  for (const name of ['legacy', 'dampLabel', 'midLabel']) el(name).hidden = !!contact
+  for (const name of ['contactOptions', 'markers']) el(name).hidden = !contact
+  el('contactLegend').innerHTML = '<i></i>' + (contact ? 'Контакт' : 'Фиксация')
   input('damp').disabled = id !== 'A4'
   input('mid').disabled = id !== 'A4' || method !== 'XPBD-block' || input('damp').checked
   mid = input('mid').checked && !input('mid').disabled ? new MidpointRelease(r) : null
@@ -47,7 +80,7 @@ function reset() {
   el('title').textContent = labels[id][0]
   el('note').textContent = labels[id][1]
   el('code').textContent =
-    (id === 'sag' ? '3D' : id) + '   /   ' + view.backend + (mid ? '   /   MIDPOINT' : '')
+    (contact ? '02B' : id === 'sag' ? '3D' : id) + '   /   ' + view.backend + (mid ? '   /   MIDPOINT' : '')
   el('methodhint').textContent = method === 'XPBD-block' ? 'совместный' : 'локальный'
   view.home(id, r)
   play(true)
@@ -66,17 +99,24 @@ function group(s: string, choose: (s: string) => void) {
 group('method', (s) => (method = s as Method))
 group('grid', (s) => (n = +s))
 el('scene').onchange = () => {
-  id = input('scene').value as Scene
-  input('speed').value = id === 'A4' ? '.025' : id === 'sag' ? '.25' : '1'
+  id = input('scene').value as Mode
+  input('speed').value = id === 'A4' ? '.025' : id === 'sag' || isTrial(id) ? '.25' : '1'
   reset()
 }
-el('play').onclick = () => play(!running)
+function horizon() {
+  return id === 'wrap' && contact?.staticMu === 0 ? 0.7 : 2
+}
+el('play').onclick = () => {
+  if (!running && contact && r.time >= horizon()) reset()
+  else play(!running)
+}
 el('step').onclick = () => {
   play(false)
   tick()
   display()
 }
 el('reset').onclick = reset
+el('friction').onchange = reset
 el('home').onclick = () => view.home(id, r)
 el('damp').onchange = el('mid').onchange = reset
 document.addEventListener('visibilitychange', () => {
@@ -88,8 +128,19 @@ function sample() {
   if (trace.length > 481) trace.shift()
 }
 function tick() {
-  if (mid) mid.advance(r)
-  else advance(r, id)
+  if (contact) {
+    if (id === 'floor') load(r, r.time >= 0.4 && r.time < 0.6 ? 6 : 0)
+    try {
+      contact.advance(r)
+    } catch (error) {
+      play(false)
+      elapsed = 0
+      el('note').textContent = 'Шаг остановлен: ' + String(error)
+      return
+    }
+    if (r.time >= horizon()) play(false)
+  } else if (mid) mid.advance(r)
+  else if (!isTrial(id)) advance(r, id)
   if (r.ticks % 8 === 0) sample()
 }
 const fmt = (a: number, k = 3) => a.toFixed(k).replace('.', ',')
@@ -105,11 +156,21 @@ function display() {
   if (id === 'A1' || id === 'A2') lead = row('Удлинение', fmt((q.length - r.mat.length) * 1000) + ' мм')
   if (id === 'A4')
     lead = row('Баланс с учётом потерь', fmt((100 * (q.total - initial + r.lost)) / initial, 5) + ' %')
-  el('readings').innerHTML =
-    lead +
-    row('Осевая сила у опоры', fmt(q.left, 4) + ' Н') +
-    row('Макс. |деформация|', fmt(100 * q.strain, 4) + ' %') +
-    row('Невязка длины', probe.residual === null || !r.ticks ? '—' : probe.residual.toExponential(2))
+  el('readings').innerHTML = contact
+    ? row('Контакты · внутри рёбер', contact.count + ' · ' + contact.interior) +
+      row(
+        'Покой · скольжение',
+        contact.staticMu === 0 ? 'без трения' : contact.stuck + ' · ' + contact.sliding,
+      ) +
+      row('Сумма нормальных сил', fmt(contact.load) + ' Н') +
+      row('Сумма сил трения', fmt(contact.traction) + ' Н') +
+      row('Потери трения', fmt(contact.D * 1000, 4) + ' мДж') +
+      row('Пик проникновения', fmt(contact.maxDepth * 1000, 5) + ' мм') +
+      row('Скорость RMS', fmt(q.rms, 4) + ' м/с')
+    : lead +
+      row('Осевая сила у опоры', fmt(q.left, 4) + ' Н') +
+      row('Макс. |деформация|', fmt(100 * q.strain, 4) + ' %') +
+      row('Невязка длины', probe.residual === null || !r.ticks ? '—' : probe.residual.toExponential(2))
   const vals = [q.kinetic, q.axial, q.bending, q.total]
   el('energy').innerHTML = ['Кинетическая', 'Растяжение', 'Изгиб', 'Всего, включая mgh']
     .map((t, i) => row('<i style="background:' + colors[i] + '"></i>' + t, fmt(vals[i] * 1000, 4)))
@@ -134,7 +195,7 @@ function frame(t: number) {
   if (running) {
     elapsed += Math.min(0.08, Math.max(0, (t - prev) / 1000)) * Number(input('speed').value)
     let count = 0
-    while (elapsed >= dt && count++ < 96) {
+    while (running && elapsed >= dt && count++ < 96) {
       tick()
       elapsed -= dt
       steps++
@@ -143,7 +204,7 @@ function frame(t: number) {
   }
   prev = t
   if (frames % 3 === 0 || !running) display()
-  view.draw(r, input('points').checked)
+  view.draw(r, input('points').checked, input('showContacts').checked ? contact : null)
   frames++
   if (t - then > 600) {
     el('perf').textContent =

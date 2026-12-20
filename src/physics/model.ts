@@ -291,7 +291,11 @@ function solveBends(r: Rope, start: number) {
   }
 }
 
-export function step(r: Rope) {
+export interface StaticConstraints {
+  bending(r: Rope, pass: number): void
+  project(r: Rope, pass: number): void
+}
+export function step(r: Rope, contacts?: StaticConstraints) {
   const { x, v, old, h, w, m, force } = r
   old.set(x)
   r.stretch.fill(0)
@@ -306,7 +310,9 @@ export function step(r: Rope) {
     const dir = p % 2 ? -1 : 1
     if (r.method === 'XPBD-block') blockLengths(r)
     else localLengths(r, dir)
-    angles(r, dir)
+    if (contacts) contacts.bending(r, p)
+    else angles(r, dir)
+    contacts?.project(r, p)
   }
   const damping = Math.exp(-r.drag * h)
   for (let i = r.root; i <= r.n; i++)
