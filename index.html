@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Rope Lab · Физический стенд</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <svg
+          viewBox="0 0 40 32"
+          width="40"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="3.8"
+          stroke-linecap="round"
+        >
+          <path d="M3 9c7-12 17 26 28 17 8-6 3-18-4-18S13 27 7 25c-6-2-5-9-2-11" />
+        </svg>
+        ROPE LAB
+      </div>
+      <span class="subtitle">Физический стенд</span>
+      <div class="live"><b></b><span id="status">Расчёт</span></div>
+      <div class="tag">02A</div>
+    </header>
+    <main>
+      <section class="viewport">
+        <div id="view"></div>
+        <div class="overlay">
+          <div class="eyebrow" id="code">3D / ОБЗОР</div>
+          <h1 id="title"></h1>
+          <div id="note"></div>
+        </div>
+        <button id="home" title="Исходный ракурс" aria-label="Исходный ракурс">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+            <path d="M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6" />
+            <circle cx="12" cy="12" r="4" />
+          </svg>
+        </button>
+        <div class="legend">
+          <span><i></i>Ось</span><span><i></i>Растяжение</span><span><i></i>Фиксация</span
+          ><span><i></i>Частицы</span>
+        </div>
+        <div class="transport">
+          <button id="play" title="Пуск / пауза" aria-label="Пуск / пауза"></button
+          ><button id="step" title="Шаг 1/1920 с" aria-label="Шаг">
+            <svg viewBox="0 0 24 24"><path d="M5 5v14l10-7zm11 0h2v14h-2z" /></svg></button
+          ><button id="reset" title="Сбросить опыт" aria-label="Сброс">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M4 11a8 8 0 1 1 1 5M4 4v7h7" />
+            </svg></button
+          ><span id="time">0.000 с</span
+          ><select id="speed" aria-label="Скорость">
+            <option value=".025">0,025×</option>
+            <option value=".1">0,1×</option>
+            <option value=".25" selected>0,25×</option>
+            <option value="1">1×</option>
+          </select>
+        </div>
+      </section>
+      <aside>
+        <div class="eyebrow">Параметры опыта</div>
+        <select aria-label="Сценарий" id="scene">
+          <option value="sag">Свободный подвес</option>
+          <option value="A1">A1 · Под собственным весом</option>
+          <option value="A2">A2 · Две опоры</option>
+          <option value="A3">A3 · Консоль</option>
+          <option value="A4">A4 · Освобождение</option>
+        </select>
+        <div class="row"><span>Решатель</span><small id="methodhint">совместный</small></div>
+        <div class="switch" id="method">
+          <button>PBD</button><button>XPBD</button><button class="on">XPBD-block</button>
+        </div>
+        <div class="row">Сегменты</div>
+        <div class="switch" id="grid">
+          <button class="on">96</button><button>192</button><button>384</button>
+        </div>
+        <div class="row checks">
+          <label><input type="checkbox" checked id="points" /> Частицы</label
+          ><label><input type="checkbox" id="damp" /> Демпфер A4</label>
+        </div>
+        <label class="row" style="justify-content: start"
+          ><input type="checkbox" id="mid" /> Середина шага · A4 / XPBD-block</label
+        >
+        <hr />
+        <div class="eyebrow">Состояние верёвки</div>
+        <div id="readings"></div>
+        <hr />
+        <div class="eyebrow">Энергия <span id="energyUnit">мДж</span></div>
+        <canvas id="plot" height="120" width="640" aria-label="Энергии за последние две секунды"></canvas>
+        <div id="energy"></div>
+      </aside>
+    </main>
+    <footer>
+      <span>Плетёный нейлон · демо <em>/</em> 1,44 м <em>/</em> 100 г</span><span id="perf"></span
+      ><span>Δt 1/1920 с <em>/</em> 4 прохода</span>
+    </footer>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
