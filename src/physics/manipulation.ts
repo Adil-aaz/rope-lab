@@ -1,0 +1,228 @@
+import { Rope } from './model.ts'
+import { SelfContact } from './self.ts'
+import { Contact } from './contact.ts'
+import { floor, box } from './experiments.ts'
+import { sceneC } from './selfScenes.ts'
+
+export type XYZ = [number, number, number]
+export type Bench = 'hands' | 'thread' | 'table'
+export const benches = ['hands', 'thread', 'table'] as const
+export function at(r: Rope, u: number, x = r.x): XYZ {
+  const i = Math.min(Math.floor(u), r.n - 1),
+    t = u - i,
+    j = 3 * i
+  return [0, 1, 2].map((k) => x[j + k] * (1 - t) + t * x[j + 3 + k]) as XYZ
+}
+export function dist(a: XYZ, b: XYZ) {
+  return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
+}
+
+// One isotropic compliant link at a fixed material coordinate. The input
+// target is a command, never a particle position or prescribed velocity.
+class Grip {
+  u: number
+  goal: XYZ
+  target: XYZ
+  lambda: XYZ = [0, 0, 0]
+  constructor(r: Rope, u: number) {
+    this.u = u
+    this.goal = at(r, u)
+    this.target = [...this.goal]
+  }
+  slew(h: number) {
+    const f = Math.min(1, h * 45, (1.25 * h) / Math.max(1e-12, dist(this.goal, this.target)))
+    for (let k = 0; k < 3; k++) this.target[k] += f * (this.goal[k] - this.target[k])
+  }
+  project(r: Rope, pass: number) {
+    const { u, lambda: L, target } = this,
+      { x, old, w, h } = r
+    if (!pass) L.fill(0)
+    const i = Math.min(Math.floor(u), r.n - 1),
+      t = u - i,
+      s = 1 - t,
+      W = w[i] * s * s + w[i + 1] * t * t
+    const K = 170 * h * h,
+      C = 1.25 * h
+    const next: XYZ = [0, 0, 0]
+    let sq = 0
+    for (let k = 0; k < 3; k++) {
+      const j = 3 * i + k,
+        p = s * x[j] + t * x[j + 3],
+        p0 = s * old[j] + t * old[j + 3]
+      next[k] = L[k] + (K * (target[k] - p) - C * (p - p0) - L[k]) / (1 + W * (K + C))
+      sq += next[k] ** 2
+    }
+    const scale = sq ? Math.min(1, (2.2 * h * h) / Math.sqrt(sq)) : 1
+    for (let k = 0; k < 3; k++) {
+      const j = 3 * i + k,
+        delta = next[k] * scale - L[k]
+      L[k] = next[k] * scale
+      x[j] += s * w[i] * delta
+      x[j + 3] += t * w[i + 1] * delta
+    }
+  }
+}
+
+export class Manipulation extends SelfContact {
+  support: Contact
+  mode: Bench
+  grip: Grip | null = null
+  force = 0
+  work = 0
+  totalWork = 0
+  selfDepth = 0
+  solidDepth = 0
+  peakStrain = 0
+  peakSpeed = 0
+  simultaneous = 0
+  fixture: number[] = []
+  private saved: number[] = []
+  constructor(r: Rope, mode: Bench) {
+    super(r)
+    this.mode = mode
+    this.support = new Contact(r.n, mode === 'table' ? box : floor)
+  }
+  release() {
+    this.grip = null
+    this.force = 0
+  }
+  grab(r: Rope, u: number) {
+    if (!(u >= 0 && u <= r.n) || (!r.w[u] && Number.isInteger(u))) return false
+    this.grip = new Grip(r, u)
+    return true
+  }
+  move(p: XYZ) {
+    if (!this.grip || !p.every(Number.isFinite)) return
+    this.grip.goal = [...p]
+  }
+  anchor(r: Rope, i: number, fixed: boolean) {
+    if (i !== 0 && i !== r.n) throw Error('End anchors only')
+    if (this.grip?.u === i) this.release()
+    r.pin(i, fixed)
+    this.solver.last = null
+  }
+  beginAttempt() {
+    const s = this.support
+    this.saved = [
+      s.D,
+      s.positive,
+      this.selfDepth,
+      this.solidDepth,
+      this.peakStrain,
+      this.peakSpeed,
+      this.simultaneous,
+    ]
+    this.work = 0
+  }
+  rollback() {
+    const s = this.support
+    ;[
+      s.D,
+      s.positive,
+      this.selfDepth,
+      this.solidDepth,
+      this.peakStrain,
+      this.peakSpeed,
+      this.simultaneous,
+    ] = this.saved
+    this.work = 0
+  }
+  externalWork() {
+    return this.work
+  }
+  project(r: Rope, p: number) {
+    this.grip?.project(r, p)
+    super.project(r, p)
+    this.support.project(r, p)
+  }
+  finish(r: Rope) {
+    super.finish(r)
+    const g = this.grip
+    if (g) {
+      const p = at(r, g.u),
+        old = at(r, g.u, r.old)
+      this.force = Math.hypot(...g.lambda) / r.h ** 2
+      for (let k = 0; k < 3; k++) this.work += (g.lambda[k] * (p[k] - old[k])) / r.h ** 2
+      if (this.load > 0 && this.support.load > 0) this.simultaneous++
+    }
+    const { x, v, l } = r
+    for (let j = 0; j < x.length; j += 3) {
+      this.peakSpeed = Math.max(this.peakSpeed, Math.sqrt(v[j] ** 2 + v[j + 1] ** 2 + v[j + 2] ** 2))
+      if (j + 3 < x.length)
+        this.peakStrain = Math.max(
+          this.peakStrain,
+          Math.abs(
+            Math.sqrt((x[j + 3] - x[j]) ** 2 + (x[j + 4] - x[j + 1]) ** 2 + (x[j + 5] - x[j + 2]) ** 2) /
+              l -
+              1,
+          ),
+        )
+    }
+  }
+  depth(r: Rope) {
+    const a = super.depth(r),
+      s = this.support
+    const b = Math.max(0, r.mat.diameter / 2 - s.queries.minimum(s.surface, r.x))
+    this.solidDepth = Math.max(this.solidDepth, b)
+    this.selfDepth = Math.max(this.selfDepth, a)
+    return Math.max(a, b)
+  }
+  advance(r: Rope) {
+    this.support.staticMu = this.staticMu
+    this.support.kineticMu = this.kineticMu
+    this.grip?.slew(r.h)
+    super.advance(r)
+    this.totalWork += this.work
+  }
+}
+
+// A vertical eye on visible laboratory clips. Parameter s is the rest
+// coordinate from end A. The long outgoing arm turns smoothly onto the floor.
+function eye(s: number): XYZ {
+  const R = 0.105,
+    h = 0.12,
+    arc = 0.75 * Math.PI * R,
+    m = 0.135 + R + arc
+  const d = s - m,
+    a = Math.min(Math.abs(d) / R, 0.75 * Math.PI),
+    q = Math.max(0, Math.abs(d) - arc)
+  let x = Math.sign(d) * (R * Math.sin(a) + q * Math.cos(a)),
+    y = h + Math.SQRT2 * R + R * Math.cos(a) - q * Math.sin(a)
+  const z = 0.006 * Math.sin((a * 2) / 3) * Math.sign(d)
+  // The exit is on the left. Mirror the whole scene so B is on the right.
+  const radius = 0.075,
+    L = (h - 0.006 - radius * (1 - Math.SQRT1_2)) * Math.SQRT2
+  if (d > arc + R + L) {
+    const excess = d - arc - R - L,
+      theta = Math.min(excess / radius, Math.PI / 4)
+    x =
+      -L * Math.SQRT1_2 -
+      radius * (Math.SQRT1_2 - Math.sin(Math.PI / 4 - theta)) -
+      Math.max(0, excess - (radius * Math.PI) / 4)
+    y = 0.006 + radius * (1 - Math.cos(Math.PI / 4 - theta))
+  }
+  return [-x, y, z]
+}
+export function bench(mode: Bench, n = 96) {
+  const r = new Rope(n, 'XPBD-block'),
+    c = new Manipulation(r, mode)
+  r.gravity = 9.81
+  r.drag = 2
+  if (mode === 'thread') {
+    for (let i = 0; i <= n; i++) r.x.set(eye(i * r.l), i * 3)
+    c.fixture = [6, 25, 40, 59].map((k) => (k * n) / 96)
+    for (const i of c.fixture) r.pin(i)
+  } else if (mode === 'table') {
+    const sample = sceneC('cross', n).r
+    for (let i = 0; i <= n; i++) {
+      const j = 3 * i
+      r.x.set([sample.x[j], 0.152 + sample.x[j + 2], sample.x[j + 1]], j)
+    }
+  } else {
+    for (let i = 0; i <= n; i++) {
+      const a = (i * r.l - 0.72) / 0.85
+      r.x.set([0.85 * Math.sin(a), 0.006, 0.85 * (1 - Math.cos(a)) - 0.12], 3 * i)
+    }
+  }
+  return { r, c }
+}

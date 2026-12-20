@@ -164,6 +164,65 @@ main {
 #view:active {
   cursor: grabbing;
 }
+#handles,
+#hint {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+}
+#handles {
+  inset: 0;
+  overflow: hidden;
+}
+#handles span {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #55e4c9;
+  color: #071923;
+  font-weight: 700;
+  border: 2px solid #122330;
+}
+#handles .fixed {
+  background: #ffce75;
+  border-radius: 5px;
+}
+#handles #selected {
+  width: 34px;
+  height: 34px;
+  background: transparent;
+  border-color: white;
+}
+#handles #aim {
+  width: 12px;
+  height: 12px;
+  background: #ff83ac;
+  border: 2px solid #fff;
+}
+#hint {
+  bottom: 96px;
+  text-align: center;
+  width: 100%;
+  padding: 0 12px;
+  font-size: 13px;
+  color: #c3d3df;
+}
+#gripState {
+  color: #55e4c9;
+}
+#anchors button[aria-pressed='true'] {
+  color: #ffce75;
+  background: #433827;
+}
+body:has(#anchors:not([hidden])) #plot {
+  height: 38px;
+}
+body:has(#anchors:not([hidden])) #readings .row {
+  line-height: 1.56;
+}
 .overlay,
 #home,
 .legend,

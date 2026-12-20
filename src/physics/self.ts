@@ -217,6 +217,10 @@ export class SelfContact {
       if (f.s > 0 && f.s < 1 && f.t > 0 && f.t < 1) this.interior++
     }
   }
+  // Optional coupled constraints share the same rollback boundary.
+  beginAttempt?(): void
+  externalWork?(): number
+  rollback?(): void
   advance(r: Rope) {
     if (
       r.method !== 'XPBD-block' ||
@@ -245,6 +249,7 @@ export class SelfContact {
     for (let j = 0; j < x.length; j += 3) speed = Math.max(speed, v[j] ** 2 + v[j + 1] ** 2 + v[j + 2] ** 2)
     for (let k = Math.max(1, Math.ceil((Math.sqrt(speed) * h) / (0.24 * d))); k <= 128; k *= 2) {
       this.hits = this.normalImpulse = 0
+      this.beginAttempt?.()
       let travel = 0,
         depth = 0,
         good = true
@@ -266,7 +271,7 @@ export class SelfContact {
         }
       }
       if (good) {
-        let work = 0
+        let work = this.externalWork?.() ?? 0
         for (let j = 0; j < x.length; j++) work += r.force[j] * (x[j] - this.history[j])
         const extra = metrics(r).total - initial.total - work
         if (extra > 0.0005 * this.scale) {
@@ -287,6 +292,7 @@ export class SelfContact {
         return
       }
       this.retries++
+      this.rollback?.()
       x.set(this.history)
       v.set(this.vel)
       r.lost = lost

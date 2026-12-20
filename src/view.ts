@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import type { Rope } from './physics/model.ts'
 import type { Scene } from './physics/scenes.ts'
+import type { Bench } from './physics/manipulation.ts'
 import { box, post, type Trial } from './physics/experiments.ts'
 import type { Contact } from './physics/contact.ts'
 import { SelfContact } from './physics/self.ts'
@@ -79,7 +80,7 @@ export function viewer(host: HTMLElement) {
   const joint = new THREE.InstancedMesh(
     new THREE.SphereGeometry(1, 8, 6),
     new THREE.MeshBasicMaterial({ color: 0xffce75 }),
-    3,
+    8,
   )
   joint.frustumCulled = false
   scene.add(nodes, body, joint)
@@ -94,7 +95,7 @@ export function viewer(host: HTMLElement) {
   let height = 2,
     width = 0,
     H = 0,
-    sceneId: Scene | Trial | SelfScene = 'sag'
+    sceneId: Scene | Trial | SelfScene | Bench = 'sag'
   function resize() {
     const W = host.clientWidth,
       h = host.clientHeight
@@ -118,7 +119,7 @@ export function viewer(host: HTMLElement) {
       ctx!.setTransform(px, 0, 0, px, 0, 0)
     }
   }
-  function home(id: Scene | Trial | SelfScene, r: Rope) {
+  function home(id: Scene | Trial | SelfScene | Bench, r: Rope) {
     sceneId = id
     const v = id === 'A1',
       bend = id === 'A3',
@@ -134,7 +135,7 @@ export function viewer(host: HTMLElement) {
     grid.scale.setScalar(bend ? 0.1 : 1)
     camera.position.copy(center).add(new THREE.Vector3(sag ? 0.64 : 0, sag ? 1.05 : 0.36, 3.8))
     cylinder.visible = id === 'wrap'
-    block.visible = id === 'box'
+    block.visible = id === 'box' || id === 'table'
     bead.visible = id === 'wrap'
     if (id === 'wrap' || id === 'floor' || id === 'box') {
       const wrap = id === 'wrap'
@@ -162,6 +163,23 @@ export function viewer(host: HTMLElement) {
             : coil
               ? new THREE.Vector3(3, 1, 1.2)
               : new THREE.Vector3(id === 'cross' ? 3 : 1.3, 1.8, 3.8),
+        )
+    }
+    if (id === 'hands' || id === 'thread' || id === 'table') {
+      const loop = id === 'thread',
+        table = id === 'table'
+      height = loop ? 0.77 : table ? 1.25 : 1.14
+      center.set(loop ? 0.19 : 0, loop ? 0.185 : table ? 0.06 : 0.08, 0)
+      grid.position.set(0, table ? -0.19 : 0, 0)
+      grid.scale.setScalar(loop ? 0.25 : 0.5)
+      camera.position
+        .copy(center)
+        .add(
+          loop
+            ? new THREE.Vector3(0.17, 0.18, 1)
+            : table
+              ? new THREE.Vector3(0.4, 1.6, 1.15)
+              : new THREE.Vector3(0.11, 0.82, 1.4),
         )
     }
     markers.material.depthTest = !self
@@ -254,7 +272,7 @@ export function viewer(host: HTMLElement) {
     }
     let pins = 0
     for (let i = 0; i <= r.n; i++) {
-      const pin = !r.w[i] && (i === 0 || i === r.root || i === r.n)
+      const pin = !r.w[i] && (i === 0 || i === r.root || i === r.n || sceneId === 'thread')
       a.fromArray(r.x, 3 * i)
       const R = Math.max(radius * 2.5, 6 * size)
       if (pin) {
@@ -342,5 +360,5 @@ export function viewer(host: HTMLElement) {
     joint.instanceMatrix.needsUpdate = true
     if (render) render.render(scene, camera)
   }
-  return { home, draw, backend: render ? 'WebGL 2' : 'CPU 3D' }
+  return { home, draw, canvas, camera, controls, point, backend: render ? 'WebGL 2' : 'CPU 3D' }
 }

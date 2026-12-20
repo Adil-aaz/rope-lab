@@ -21,13 +21,17 @@
         </svg>
         ROPE LAB
       </div>
-      <span class="subtitle">Self-Collision Lab</span>
+      <span class="subtitle">Управление верёвкой</span>
       <div class="live"><b></b><span id="status">Расчёт</span></div>
-      <div class="tag">02C</div>
+      <div class="tag">02D</div>
     </header>
     <main>
       <section class="viewport">
         <div id="view"></div>
+        <div id="handles" hidden>
+          <span id="endA">A</span><span id="endB">B</span> <span id="selected" hidden></span
+          ><span id="aim" hidden></span>
+        </div>
         <div class="overlay">
           <div class="eyebrow" id="code">3D / ОБЗОР</div>
           <h1 id="title"></h1>
@@ -39,7 +43,11 @@
             <circle cx="12" cy="12" r="4" />
           </svg>
         </button>
-        <div class="legend">
+        <div id="hint" hidden>
+          ЛКМ · тянуть &nbsp; / &nbsp; Колесо · глубина &nbsp; / &nbsp; A и B · якоря &nbsp; / &nbsp; Esc ·
+          отпустить
+        </div>
+        <div class="legend" id="legend">
           <span><i></i>Ось</span><span><i></i>Растяжение</span><span id="contactLegend"><i></i>Контакт</span
           ><span><i></i>Частицы</span>
         </div>
@@ -63,6 +71,11 @@
       <aside>
         <div class="eyebrow">Параметры опыта</div>
         <select aria-label="Сценарий" id="scene">
+          <optgroup label="02D · Управление">
+            <option value="hands">Свободная верёвка</option>
+            <option value="thread">Продевание в петлю</option>
+            <option value="table">Контакт на коробке</option>
+          </optgroup>
           <optgroup label="Self-Collision Lab">
             <option value="loop">02C · Формирование петли</option>
             <option value="cross">02C · Скрещение</option>
@@ -79,6 +92,13 @@
           <option value="A3">A3 · Консоль</option>
           <option value="A4">A4 · Освобождение</option>
         </select>
+        <div id="anchors" hidden>
+          <div class="row"><span>Закрепить концы</span><small id="gripState">Свободно</small></div>
+          <div class="switch">
+            <button id="pinA" aria-pressed="false">A · свободен</button
+            ><button id="pinB" aria-pressed="false">B · свободен</button>
+          </div>
+        </div>
         <div id="legacy">
           <div class="row"><span>Решатель</span><small id="methodhint">совместный</small></div>
           <div class="switch" id="method">
