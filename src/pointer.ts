@@ -1,77 +1,46 @@
-import { Vector3 } from 'three'
+import { Vector2, Vector3 } from 'three'
+import { DragPlane, selectPoint } from './camera.ts'
 import type { viewer } from './view.ts'
 import type { Rope } from './physics/model.ts'
 import { at, type Manipulation, type XYZ } from './physics/manipulation.ts'
 
 type State = { r: Rope; c: Manipulation }
 const el = (id: string) => document.getElementById(id)!
-export function pointer(view: ReturnType<typeof viewer>, current: () => State | null) {
-  const { camera, canvas, point, controls } = view
+export function pointer(view: ReturnType<typeof viewer>, current: () => State | null, rope: () => Rope) {
+  const { rig, canvas, point, controls } = view
   const vec = new Vector3()
   let active = -1,
-    start = new Vector3(),
-    x = 0,
-    y = 0,
-    depth = 0,
+    drag: DragPlane | null = null,
     hover = -1
   const info = el('gripState')
-  const size = () => (camera.top - camera.bottom) / camera.zoom / canvas.clientHeight
-  const screen = (r: Rope, u: number) => point(vec.fromArray(at(r, u)))
-  function pick(r: Rope, e: PointerEvent) {
-    const rect = canvas.getBoundingClientRect(),
-      px = e.clientX - rect.left,
-      py = e.clientY - rect.top
-    let best = -1,
-      score = Infinity
-    for (const i of [0, r.n]) {
-      const [a, b] = screen(r, i),
-        d = Math.hypot(a - px, b - py)
-      if (d < 16 && d < score) {
-        best = i
-        score = d
-      }
-    }
-    if (best >= 0) return r.w[best] ? best : -1
-    const limit = Math.max(10, 0.006 / size() + 4)
-    score = Infinity
-    let [a, b] = screen(r, 0)
-    for (let i = 0; i < r.n; i++) {
-      const [u, v] = screen(r, i + 1),
-        dx = u - a,
-        dy = v - b
-      const t = Math.max(0, Math.min(1, ((px - a) * dx + (py - b) * dy) / (dx * dx + dy * dy || 1)))
-      const d = Math.hypot(px - a - t * dx, py - b - t * dy)
-      if (d <= limit && r.w[i] + r.w[i + 1] > 0) {
-        const z = vec.fromArray(at(r, i + t)).project(camera).z
-        if (d + z < score && (!Number.isInteger(i + t) || r.w[i + t])) {
-          best = i + t
-          score = d + z
-        }
-      }
-      a = u
-      b = v
-    }
-    return best
+  const cursor = new Vector2()
+  function locate(e: MouseEvent) {
+    const rect = canvas.getBoundingClientRect()
+    return cursor.set(
+      ((e.clientX - rect.left) / rect.width) * 2 - 1,
+      1 - ((e.clientY - rect.top) / rect.height) * 2,
+    )
+  }
+  function pick(r: Rope, e: PointerEvent, ends = true) {
+    return selectPoint(rig.camera, r, locate(e), canvas.clientHeight, rig.aspect, ends, view.obstacle)
   }
   function release() {
     const id = active
     active = hover = -1
+    drag = null
+    delete canvas.dataset.action
+    el('cameraPanel').removeAttribute('inert')
     current()?.c.release()
     controls.enabled = true
     if (id >= 0 && canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id)
     canvas.style.cursor = ''
   }
-  function update(s: State) {
-    const scale = size(),
-      v = start.clone()
-    v.addScaledVector(vec.set(1, 0, 0).applyQuaternion(camera.quaternion), x * scale)
-    v.addScaledVector(vec.set(0, 1, 0).applyQuaternion(camera.quaternion), -y * scale)
-    v.addScaledVector(camera.getWorldDirection(vec), depth)
+  function update(s: State, step = 0) {
+    if (!drag) return
+    const v = drag.goal(rig.camera, cursor, step)
     if (s.c.mode !== 'table') v.y = Math.max(0.006, v.y)
     s.c.move(v.toArray() as XYZ)
   }
-  let originX = 0,
-    originY = 0
   const consume = (e: Event) => {
     e.stopImmediatePropagation()
     e.preventDefault()
@@ -80,16 +49,27 @@ export function pointer(view: ReturnType<typeof viewer>, current: () => State | 
     'pointerdown',
     (e) => {
       const s = current()
-      if (!s || e.button !== 0 || active >= 0) return
+      hover = -1
+      if (e.button !== 0 || active >= 0 || e.shiftKey || e.metaKey || e.ctrlKey) return
+      if (e.altKey) {
+        const r = rope(),
+          u = pick(r, e, false)
+        if (u >= 0) {
+          consume(e)
+          delete canvas.dataset.action
+          rig.local(new Vector3().fromArray(at(r, u)))
+        }
+        return
+      }
+      if (!s) return
       const u = pick(s.r, e)
       if (u < 0 || !s.c.grab(s.r, u)) return
       consume(e)
       controls.enabled = false
+      canvas.dataset.action = 'hold'
       active = e.pointerId
-      start.fromArray(at(s.r, u))
-      originX = e.clientX
-      originY = e.clientY
-      x = y = depth = 0
+      drag = new DragPlane(rig.camera, cursor, new Vector3().fromArray(at(s.r, u)))
+      el('cameraPanel').setAttribute('inert', '')
       canvas.setPointerCapture(active)
       canvas.style.cursor = 'grabbing'
     },
@@ -102,8 +82,7 @@ export function pointer(view: ReturnType<typeof viewer>, current: () => State | 
       if (!s) return
       if (e.pointerId === active) {
         consume(e)
-        x = e.clientX - originX
-        y = e.clientY - originY
+        locate(e)
         update(s)
       } else if (active < 0 && !e.buttons) {
         hover = pick(s.r, e)
@@ -116,13 +95,29 @@ export function pointer(view: ReturnType<typeof viewer>, current: () => State | 
     'wheel',
     (e) => {
       const s = current()
-      if (!s || active < 0) return
+      if (active < 0) {
+        consume(e)
+        const r = rope()
+        const u = selectPoint(
+          rig.camera,
+          r,
+          locate(e),
+          canvas.clientHeight,
+          rig.aspect,
+          false,
+          view.obstacle,
+        )
+        rig.zoom(
+          cursor,
+          e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 180 : 1),
+          u < 0 ? undefined : new Vector3().fromArray(at(r, u)),
+        )
+        return
+      }
+      if (!s) return
       consume(e)
-      depth = Math.max(
-        -1.5,
-        Math.min(1.5, depth + e.deltaY * (e.deltaMode === 1 ? 0.012 : e.deltaMode === 2 ? 0.15 : 0.0004)),
-      )
-      update(s)
+      locate(e)
+      update(s, e.deltaY * (e.deltaMode === 1 ? 0.012 : e.deltaMode === 2 ? 0.15 : 0.0004))
     },
     { capture: true, passive: false },
   )
@@ -168,6 +163,7 @@ export function pointer(view: ReturnType<typeof viewer>, current: () => State | 
   function place(id: string, p: XYZ) {
     const node = el(id),
       [a, b] = point(vec.fromArray(p))
+    node.style.visibility = Math.abs(vec.project(rig.camera).z) > 1 ? 'hidden' : ''
     node.style.transform = 'translate(' + a + 'px,' + b + 'px) translate(-50%,-50%)'
   }
   function draw() {
@@ -185,6 +181,8 @@ export function pointer(view: ReturnType<typeof viewer>, current: () => State | 
         btn.textContent = key + (fixed ? ' · закреплён' : ' · свободен')
       }
     }
+    const depth = drag?.depth ?? 0
+    if (rig.flight) hover = -1
     const u = c.grip?.u ?? hover
     el('selected').hidden = u < 0
     if (u >= 0) place('selected', at(r, u))

@@ -1,5 +1,6 @@
 import * as THREE from 'three'
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
+import { Rig, type Angle } from './camera.ts'
+import { compass } from './compass.ts'
 import type { Rope } from './physics/model.ts'
 import type { Scene } from './physics/scenes.ts'
 import type { Bench } from './physics/manipulation.ts'
@@ -9,19 +10,34 @@ import { SelfContact } from './physics/self.ts'
 import { scenarios, type SelfScene } from './physics/selfScenes.ts'
 
 export function viewer(host: HTMLElement) {
-  const scene = new THREE.Scene(),
-    camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.001, 30)
+  const scene = new THREE.Scene()
   const canvas = document.createElement('canvas')
   host.append(canvas)
   const gl = canvas.getContext('webgl2', { alpha: true, antialias: true })
   const render = gl ? new THREE.WebGLRenderer({ canvas, context: gl, alpha: true, antialias: true }) : null
   const ctx = render ? null : canvas.getContext('2d')!
-  const controls = new OrbitControls(camera, canvas)
-  controls.minZoom = 0.35
-  controls.maxZoom = 12
+  const rig = new Rig(canvas),
+    controls = rig.controls
+  const orient = compass(document.getElementById('compass') as HTMLCanvasElement)
+  const obstacle = new THREE.Box3(
+    new THREE.Vector3(-0.27, -0.14, -0.27),
+    new THREE.Vector3(0.27, 0.14, 0.27),
+  )
+  const panel = document.getElementById('cameraPanel')!
+  canvas.addEventListener(
+    'pointerdown',
+    (e) => {
+      rig.cancel()
+      if (controls.enabled) canvas.dataset.action = e.button === 2 || e.shiftKey ? 'pan' : 'orbit'
+    },
+    true,
+  )
+  for (const event of ['pointerup', 'pointercancel', 'lostpointercapture'])
+    canvas.addEventListener(event, () => delete canvas.dataset.action, true)
   const grid = new THREE.GridHelper(8, 40, 0x557280, 0x486878)
   grid.material.transparent = true
-  grid.material.opacity = 0.22
+  grid.material.opacity = 0.215
+  grid.material.depthWrite = false
   scene.add(grid)
   if (post.kind !== 'cylinder' || box.kind !== 'box') throw Error('Invalid demo geometry')
   function solid(g: THREE.BufferGeometry) {
@@ -72,11 +88,34 @@ export function viewer(host: HTMLElement) {
   nodes.material.depthTest = false
   nodes.renderOrder = 3
   const body = new THREE.InstancedMesh(
-    new THREE.CylinderGeometry(1, 1, 1, 8),
-    new THREE.MeshBasicMaterial(),
+    new THREE.CylinderGeometry(1, 1, 1, 12),
+    new THREE.MeshLambertMaterial(),
     384,
   )
   body.frustumCulled = false
+  // A single projected strip on the floor. Its width and opacity
+  // follow height above the plane. It never participates in picking.
+  const shadeGeometry = new THREE.BufferGeometry()
+  const shadePos = new THREE.BufferAttribute(new Float32Array(385 * 3 * 3), 3)
+  const shadeTint = new THREE.BufferAttribute(new Float32Array(385 * 3 * 4), 4)
+  const indices: number[] = []
+  for (let j = 0; j < 384 * 3; j += 3)
+    for (const k of [j, j + 1]) indices.push(k, k + 1, k + 3, k + 3, k + 1, k + 4)
+  shadeGeometry.setIndex(indices)
+  shadeGeometry.setAttribute('position', shadePos)
+  shadeGeometry.setAttribute('color', shadeTint)
+  const shade = new THREE.Mesh(
+    shadeGeometry,
+    new THREE.MeshBasicMaterial({
+      transparent: true,
+      vertexColors: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    }),
+  )
+  shade.frustumCulled = false
+  shade.material.forceSinglePass = true
+  scene.add(shade)
   const joint = new THREE.InstancedMesh(
     new THREE.SphereGeometry(1, 8, 6),
     new THREE.MeshBasicMaterial({ color: 0xffce75 }),
@@ -102,13 +141,8 @@ export function viewer(host: HTMLElement) {
     if (width === W && H === h) return
     width = W
     H = h
-    const ratio = W / h,
-      hh = height * Math.max(1, 1.5 / ratio)
-    camera.top = hh / 2
-    camera.bottom = -hh / 2
-    camera.left = (-hh * ratio) / 2
-    camera.right = (hh * ratio) / 2
-    camera.updateProjectionMatrix()
+    if (!W || !h) return
+    rig.resize(W / h)
     const px = Math.min(devicePixelRatio, 2)
     if (render) {
       render.setPixelRatio(px)
@@ -120,12 +154,14 @@ export function viewer(host: HTMLElement) {
     }
   }
   function home(id: Scene | Trial | SelfScene | Bench, r: Rope) {
+    resize()
+    const camera = rig.camera
     sceneId = id
     const v = id === 'A1',
       bend = id === 'A3',
       sag = id === 'sag'
     height = v ? 2.75 : bend ? 0.205 : 1.33
-    const center = controls.target
+    const center = new THREE.Vector3()
     center.set(
       v ? 0 : bend ? 1.346 : sag ? r.x[3 * r.n] / 2 : 0.73,
       v ? -0.74 : sag ? -0.18 : bend ? -0.005 : 0,
@@ -168,7 +204,7 @@ export function viewer(host: HTMLElement) {
     if (id === 'hands' || id === 'thread' || id === 'table') {
       const loop = id === 'thread',
         table = id === 'table'
-      height = loop ? 0.77 : table ? 1.25 : 1.14
+      height = loop ? 0.8 : table ? 1.32 : 1.36
       center.set(loop ? 0.19 : 0, loop ? 0.185 : table ? 0.06 : 0.08, 0)
       grid.position.set(0, table ? -0.19 : 0, 0)
       grid.scale.setScalar(loop ? 0.25 : 0.5)
@@ -179,20 +215,19 @@ export function viewer(host: HTMLElement) {
             ? new THREE.Vector3(0.17, 0.18, 1)
             : table
               ? new THREE.Vector3(0.4, 1.6, 1.15)
-              : new THREE.Vector3(0.11, 0.82, 1.4),
+              : new THREE.Vector3(0.5, 0.89, 1.4),
         )
     }
     markers.material.depthTest = !self
     markers.renderOrder = self ? 4 : 0
-    nodes.material.depthTest = cylinder.visible || block.visible
-    body.material.depthWrite = !nodes.material.depthTest
-    camera.zoom = 1
-    width = 0
-    resize()
-    controls.update()
+    nodes.material.depthTest = true
+    shade.visible = id === 'hands' || id === 'thread' || id === 'floor'
+    rig.home(center, camera.position.clone().sub(center), height)
+    orient(camera)
+    panel.dataset.angle = 'home'
   }
   function point(p: THREE.Vector3) {
-    const q = p.clone().project(camera)
+    const q = p.clone().project(rig.camera)
     return [((1 + q.x) * width) / 2, ((1 - q.y) * H) / 2]
   }
   function draw(
@@ -203,9 +238,14 @@ export function viewer(host: HTMLElement) {
     normals: boolean,
   ) {
     resize()
-    controls.update()
-    camera.updateMatrixWorld()
-    const size = (camera.top - camera.bottom) / (H * camera.zoom)
+    rig.update()
+    const camera = rig.camera
+    orient(camera)
+    const size = rig.span / H
+    panel.dataset.moving = String(!!rig.flight)
+    const projection = document.getElementById('projection')!
+    const lens = camera === rig.perspective ? 'Перспектива' : 'Ортография'
+    if (projection.textContent !== lens) projection.textContent = lens
     const radius = sceneId === 'A3' ? 0.0014 : 0.006
     if (ctx) {
       ctx.clearRect(0, 0, width, H)
@@ -214,8 +254,15 @@ export function viewer(host: HTMLElement) {
       for (let i = -15; i <= 15; i++) {
         const d = grid.scale.x * 0.2
         for (let k = 0; k < 2; k++) {
-          const start = point(a.set((k ? i : -15) * d, 0, (k ? -15 : i) * d).add(grid.position))
-          const end = point(b.set((k ? i : 15) * d, 0, (k ? 15 : i) * d).add(grid.position))
+          a.set((k ? i : -15) * d, 0, (k ? -15 : i) * d).add(grid.position)
+          b.set((k ? i : 15) * d, 0, (k ? 15 : i) * d).add(grid.position)
+          const za = -dir.copy(a).applyMatrix4(camera.matrixWorldInverse).z,
+            zb = -dir.copy(b).applyMatrix4(camera.matrixWorldInverse).z
+          if (Math.max(za, zb) <= camera.near) continue
+          if (za < camera.near) a.lerp(b, (camera.near - za) / (zb - za))
+          if (zb < camera.near) b.lerp(a, (camera.near - zb) / (za - zb))
+          const start = point(a),
+            end = point(b)
           ctx.beginPath()
           ctx.moveTo(start[0], start[1])
           ctx.lineTo(end[0], end[1])
@@ -243,8 +290,36 @@ export function viewer(host: HTMLElement) {
     geometry.setDrawRange(0, r.n + 1)
     nodes.visible = particles
     nodes.material.size = Math.max(1, (3 * 96) / r.n)
-    positions.array.set(r.x)
+    // Put particle dots on the facing surface. The opaque rope can
+    // then hide dots on the far strand without hiding its own dots.
+    if (particles)
+      for (let i = 0; i <= r.n; i++) {
+        a.fromArray(r.x, i * 3)
+        if (camera === rig.perspective) dir.subVectors(camera.position, a).normalize()
+        else dir.copy(camera.position).sub(controls.target).normalize()
+        a.addScaledVector(dir, radius * 1.04)
+        positions.setXYZ(i, a.x, a.y, a.z)
+      }
     positions.needsUpdate = true
+    if (shade.visible) {
+      shadeGeometry.setDrawRange(0, r.n * 12)
+      for (let i = 0; i <= r.n; i++) {
+        const j = 3 * i,
+          l = Math.max(0, j - 3),
+          h = Math.min(r.n * 3, j + 3)
+        const dy = Math.max(0, r.x[j + 1] - 0.006),
+          x = r.x[j] + dy * 0.22,
+          z = r.x[j + 2] - dy * 0.1
+        const dx = r.x[h] - r.x[l] + 0.22 * (r.x[h + 1] - r.x[l + 1]),
+          dz = r.x[h + 2] - r.x[l + 2] - 0.1 * (r.x[h + 1] - r.x[l + 1])
+        const w = (0.012 + 0.065 * dy) / (Math.hypot(dx, dz) || 1)
+        for (let k = -1; k <= 1; k++) {
+          shadePos.setXYZ(j + k + 1, x + k * w * dz, 0.0001, z - k * w * dx)
+          shadeTint.setXYZW(j + k + 1, 0, 0.002, 0.006, k ? 0 : 0.74 / (1 + dy * 8))
+        }
+      }
+      shadePos.needsUpdate = shadeTint.needsUpdate = true
+    }
     body.count = r.n
     for (let i = 0; i < r.n; i++) {
       a.fromArray(r.x, 3 * i)
@@ -262,7 +337,9 @@ export function viewer(host: HTMLElement) {
         const [x, y] = point(a),
           [u, v] = point(b)
         ctx.strokeStyle = color.getStyle()
-        ctx.lineWidth = (radius * 2) / size
+        const depth = -dir.copy(pose.position).applyMatrix4(camera.matrixWorldInverse).z
+        if (depth <= camera.near) continue
+        ctx.lineWidth = ((radius * 2) / size) * (camera === rig.perspective ? rig.distance / depth : 1)
         ctx.lineCap = 'round'
         ctx.beginPath()
         ctx.moveTo(x, y)
@@ -360,5 +437,31 @@ export function viewer(host: HTMLElement) {
     joint.instanceMatrix.needsUpdate = true
     if (render) render.render(scene, camera)
   }
-  return { home, draw, canvas, camera, controls, point, backend: render ? 'WebGL 2' : 'CPU 3D' }
+  controls.addEventListener('start', () => {
+    panel.dataset.angle = 'custom'
+    canvas.style.cursor = 'grabbing'
+  })
+  controls.addEventListener('end', () => {
+    canvas.style.cursor = ''
+  })
+  function preset(r: Rope, id: string) {
+    if (!controls.enabled) return
+    if (id === 'projection') rig.switchLens(rig.camera !== rig.perspective)
+    else if (id === 'home') rig.reset()
+    else rig.focus(r, id === 'focus' ? undefined : (id as Angle))
+    if (id !== 'projection') panel.dataset.angle = id
+  }
+  return {
+    home,
+    draw,
+    canvas,
+    rig,
+    controls,
+    point,
+    preset,
+    get obstacle() {
+      return block.visible ? obstacle : undefined
+    },
+    backend: render ? 'WebGL 2' : 'CPU 3D',
+  }
 }

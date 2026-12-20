@@ -23,7 +23,10 @@ const el = (s: string) => document.getElementById(s)!
 const input = (s: string) => el(s) as HTMLInputElement
 const view = viewer(el('view'))
 const labels: Record<Mode, [string, string]> = {
-  hands: ['Свободная верёвка', 'Потяните конец A, B или любой участок. Вращайте сцену за пустое место.'],
+  hands: [
+    'Свободная верёвка',
+    'Потяните верёвку мышью. Клавиши A и B закрепляют концы, Esc снимает захват.',
+  ],
   thread: [
     'Продевание в петлю',
     'Захватите B. Колесом вверх подведите к себе, затем ведите в центр и прокрутите вниз от себя. Жёлтым отмечены зажимы.',
@@ -69,7 +72,11 @@ let id: Mode = 'hands',
   n = 96,
   r = sceneC('loop', n).r
 let contact: Contact | SelfContact | null = null
-const hand = pointer(view, () => (contact instanceof Manipulation ? { r, c: contact } : null))
+const hand = pointer(
+  view,
+  () => (contact instanceof Manipulation ? { r, c: contact } : null),
+  () => r,
+)
 let running = true,
   elapsed = 0,
   prev = performance.now(),
@@ -91,7 +98,8 @@ function play(on: boolean) {
 }
 function reset() {
   hand.release()
-  for (const key of ['anchors', 'handles', 'hint']) el(key).hidden = !isBench(id)
+  for (const key of ['anchors', 'handles']) el(key).hidden = !isBench(id)
+  el('grabHint').hidden = !isBench(id)
   el('legend').hidden = isBench(id)
   if (isTrial(id) || isSelf(id) || isBench(id)) {
     const trial = isBench(id) ? bench(id, n) : isSelf(id) ? sceneC(id, n) : demo(id, n)
@@ -162,7 +170,7 @@ el('step').onclick = () => {
 }
 el('reset').onclick = reset
 el('friction').onchange = reset
-el('home').onclick = () => view.home(id, r)
+for (const b of el('cameraPanel').querySelectorAll('button')) b.onclick = () => view.preset(r, b.id)
 el('damp').onchange = el('mid').onchange = reset
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) play(false)
@@ -273,6 +281,31 @@ function frame(t: number) {
     then = t
   }
   requestAnimationFrame(frame)
+}
+// Opt-in, read-only snapshots for production browser regressions.
+if (new URLSearchParams(location.search).has('inspect')) {
+  Object.defineProperty(window, 'ropeSnapshot', {
+    value: () => {
+      const { rig, canvas } = view
+      const { left, top, width, height } = canvas.getBoundingClientRect()
+      return {
+        physics: JSON.stringify({ r, contact }),
+        points: Array.from({ length: r.n + 1 }, (_, i) => {
+          const [x, y] = view.point(rig.camera.position.clone().fromArray(r.x, 3 * i))
+          return [left + x, top + y]
+        }),
+        rect: { left, top, width, height },
+        pose: {
+          center: rig.controls.target.toArray(),
+          dir: rig.dir.toArray(),
+          span: rig.span,
+          lens: rig.camera.type,
+        },
+        moving: !!rig.flight,
+        goal: contact instanceof Manipulation ? contact.grip?.goal.slice() : undefined,
+      }
+    },
+  })
 }
 input('speed').value = '1'
 reset()

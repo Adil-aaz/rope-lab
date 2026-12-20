@@ -21,9 +21,9 @@
         </svg>
         ROPE LAB
       </div>
-      <span class="subtitle">Управление верёвкой</span>
+      <span class="subtitle">Пространственный обзор</span>
       <div class="live"><b></b><span id="status">Расчёт</span></div>
-      <div class="tag">02D</div>
+      <div class="tag">03A</div>
     </header>
     <main>
       <section class="viewport">
@@ -37,15 +37,29 @@
           <h1 id="title"></h1>
           <div id="note"></div>
         </div>
-        <button id="home" title="Исходный ракурс" aria-label="Исходный ракурс">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
-            <path d="M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6" />
-            <circle cx="12" cy="12" r="4" />
-          </svg>
-        </button>
-        <div id="hint" hidden>
-          ЛКМ · тянуть &nbsp; / &nbsp; Колесо · глубина &nbsp; / &nbsp; A и B · якоря &nbsp; / &nbsp; Esc ·
-          отпустить
+        <div id="cameraPanel" role="group" aria-label="Управление камерой">
+          <div class="angles">
+            <button id="three" title="Перспектива в три четверти">3D</button>
+            <button id="top" title="Вид сверху">Сверху</button>
+            <button id="front" title="Вид спереди">Спереди</button>
+            <button id="side" title="Вид сбоку">Сбоку</button>
+          </div>
+          <div class="lenses">
+            <button id="projection" title="Переключить перспективу и ортографию">Перспектива</button>
+            <button id="focus" title="Фокус на верёвке">Фокус</button>
+            <button id="home" title="Исходный ракурс" aria-label="Исходный ракурс">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                <path d="M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6" />
+                <circle cx="12" cy="12" r="4" />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <canvas id="compass" width="192" height="192" aria-label="Ориентация осей XYZ"></canvas>
+        <div id="hint">
+          <span><b>ЛКМ</b> вращать</span><span><b>ПКМ</b> сдвиг</span><span><b>Колесо</b> масштаб</span
+          ><span><b>Alt + ЛКМ</b> к точке</span>
+          <span id="grabHint"><b>Захват + колесо</b> глубина</span>
         </div>
         <div class="legend" id="legend">
           <span><i></i>Ось</span><span><i></i>Растяжение</span><span id="contactLegend"><i></i>Контакт</span

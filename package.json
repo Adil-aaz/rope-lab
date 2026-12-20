@@ -16,7 +16,8 @@
     "browser:02c": "node tools/browser02c.mjs",
     "study:02d": "node tools/study02d.ts",
     "perf:02d": "node tools/perf02d.ts",
-    "browser:02d": "node tools/browser02d.mjs"
+    "browser:02d": "node tools/browser02d.mjs",
+    "browser:03a": "node tools/browser03a.mjs"
   },
   "repository": {
     "type": "git",
