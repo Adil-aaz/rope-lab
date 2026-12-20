@@ -10,7 +10,10 @@
     "browser": "node tools/browser.mjs",
     "study:02b": "node tools/contact-study.ts",
     "perf:02b": "node tools/perf02b.ts",
-    "browser:02b": "node tools/browser02b.mjs"
+    "browser:02b": "node tools/browser02b.mjs",
+    "study:02c": "node tools/study02c.ts",
+    "perf:02c": "node tools/perf02c.ts",
+    "browser:02c": "node tools/browser02c.mjs"
   },
   "repository": {
     "type": "git",

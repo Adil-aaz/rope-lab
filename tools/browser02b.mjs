@@ -13,7 +13,7 @@ try {
   page.on('console', (e) => {
     if (e.type() === 'error') errors.push(e.text())
   })
-  await page.goto(pathToFileURL(resolve('dist/Rope-Lab-02B.html')).href)
+  await page.goto(pathToFileURL(resolve('dist/Rope-Lab-02C.html')).href)
   await page.waitForSelector('#time[data-ticks]', { timeout: 5000 })
   const ticks = async () => Number(await page.locator('#time').getAttribute('data-ticks'))
   for (const scene of ['wrap', 'floor', 'box']) {
@@ -53,7 +53,7 @@ try {
   assert.ok((await ticks()) > 0)
   assert.deepEqual(errors, [])
   writeFileSync(
-    'results/browser-02b.json',
+    'dist/browser-02b.json',
     JSON.stringify({ version: browser.version(), viewport, logs, errors }, null, 2) + '\n',
   )
   console.log('Browser checks passed', logs.length)

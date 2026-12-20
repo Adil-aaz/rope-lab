@@ -5,7 +5,12 @@ import { MidpointRelease } from './physics/midpoint.ts'
 import { metrics } from './physics/metrics.ts'
 import { demo, load, type Trial } from './physics/experiments.ts'
 import type { Contact } from './physics/contact.ts'
-type Mode = Scene | Trial
+import { scenarios, sceneC, type SelfScene } from './physics/selfScenes.ts'
+import { SelfContact } from './physics/self.ts'
+type Mode = Scene | Trial | SelfScene
+function isSelf(id: Mode): id is SelfScene {
+  return scenarios.includes(id as SelfScene)
+}
 function isTrial(id: Mode): id is Trial {
   return id === 'floor' || id === 'wrap' || id === 'box'
 }
@@ -13,6 +18,23 @@ const el = (s: string) => document.getElementById(s)!
 const input = (s: string) => el(s) as HTMLInputElement
 const view = viewer(el('view'))
 const labels: Record<Mode, [string, string]> = {
+  loop: [
+    'Формирование петли',
+    'Ветви сближаются под нагрузкой. Жёлтые точки отмечают пару, розовая стрелка показывает нормаль.',
+  ],
+  cross: ['Скрещение', 'Концы закреплены. Две ветви прижаты друг к другу поперечной нагрузкой.'],
+  parallel: [
+    'Параллельные ветви',
+    'Распределённая нагрузка прижимает прямые участки. Поверните сцену мышью, чтобы осмотреть контакт.',
+  ],
+  slide: [
+    'Продольное скольжение',
+    'В начале материал движется со скоростью 0,4 м/с вдоль оси. Сравните ход свободных концов при разном трении.',
+  ],
+  many: [
+    'Контакт витков',
+    'Внешние витки сжимаются вдоль общей оси. Каждая стрелка соответствует активной паре сегментов.',
+  ],
   wrap: [
     'Обвод стойки',
     'Две тяги по 0,25 Н · начальная скорость 0,36 м/с. Голубая метка движется с материалом.',
@@ -31,11 +53,11 @@ const labels: Record<Mode, [string, string]> = {
   A3: ['Изгиб консоли', 'Показаны 18 см у зажима · нагрузка 0,25 мН · прогиб 4,86 мм'],
   A4: ['Освобождение', 'Правый конец отпущен · растяжение 2% · начальная энергия 28,8 мДж'],
 }
-let id: Mode = 'wrap',
+let id: Mode = 'loop',
   method: Method = 'XPBD-block',
   n = 96,
-  r = demo('wrap', n).r
-let contact: Contact | null = null
+  r = sceneC('loop', n).r
+let contact: Contact | SelfContact | null = null
 let running = true,
   elapsed = 0,
   prev = performance.now(),
@@ -56,8 +78,8 @@ function play(on: boolean) {
   prev = performance.now()
 }
 function reset() {
-  if (isTrial(id)) {
-    const trial = demo(id, n)
+  if (isTrial(id) || isSelf(id)) {
+    const trial = isSelf(id) ? sceneC(id, n) : demo(id, n)
     r = trial.r
     contact = trial.c
     const [s, k] = input('friction').value.split(',').map(Number)
@@ -69,6 +91,8 @@ function reset() {
   }
   for (const name of ['legacy', 'dampLabel', 'midLabel']) el(name).hidden = !!contact
   for (const name of ['contactOptions', 'markers']) el(name).hidden = !contact
+  el('normalLabel').hidden = !isSelf(id)
+  el('pairLabel').textContent = isSelf(id) ? 'Пары' : 'Контакты'
   el('contactLegend').innerHTML = '<i></i>' + (contact ? 'Контакт' : 'Фиксация')
   input('damp').disabled = id !== 'A4'
   input('mid').disabled = id !== 'A4' || method !== 'XPBD-block' || input('damp').checked
@@ -80,7 +104,10 @@ function reset() {
   el('title').textContent = labels[id][0]
   el('note').textContent = labels[id][1]
   el('code').textContent =
-    (contact ? '02B' : id === 'sag' ? '3D' : id) + '   /   ' + view.backend + (mid ? '   /   MIDPOINT' : '')
+    (isSelf(id) ? '02C' : contact ? '02B' : id === 'sag' ? '3D' : id) +
+    '   /   ' +
+    view.backend +
+    (mid ? '   /   MIDPOINT' : '')
   el('methodhint').textContent = method === 'XPBD-block' ? 'совместный' : 'локальный'
   view.home(id, r)
   play(true)
@@ -100,10 +127,12 @@ group('method', (s) => (method = s as Method))
 group('grid', (s) => (n = +s))
 el('scene').onchange = () => {
   id = input('scene').value as Mode
-  input('speed').value = id === 'A4' ? '.025' : id === 'sag' || isTrial(id) ? '.25' : '1'
+  input('speed').value =
+    id === 'A4' ? '.025' : isSelf(id) ? '.1' : id === 'sag' || isTrial(id) ? '.25' : '1'
   reset()
 }
 function horizon() {
+  if (isSelf(id)) return 0.4
   return id === 'wrap' && contact?.staticMu === 0 ? 0.7 : 2
 }
 el('play').onclick = () => {
@@ -140,7 +169,7 @@ function tick() {
     }
     if (r.time >= horizon()) play(false)
   } else if (mid) mid.advance(r)
-  else if (!isTrial(id)) advance(r, id)
+  else if (!isTrial(id) && !isSelf(id)) advance(r, id)
   if (r.ticks % 8 === 0) sample()
 }
 const fmt = (a: number, k = 3) => a.toFixed(k).replace('.', ',')
@@ -157,7 +186,10 @@ function display() {
   if (id === 'A4')
     lead = row('Баланс с учётом потерь', fmt((100 * (q.total - initial + r.lost)) / initial, 5) + ' %')
   el('readings').innerHTML = contact
-    ? row('Контакты · внутри рёбер', contact.count + ' · ' + contact.interior) +
+    ? row(
+        isSelf(id) ? 'Пары · обе точки внутри' : 'Контакты · внутри рёбер',
+        contact.count + ' · ' + contact.interior,
+      ) +
       row(
         'Покой · скольжение',
         contact.staticMu === 0 ? 'без трения' : contact.stuck + ' · ' + contact.sliding,
@@ -204,7 +236,7 @@ function frame(t: number) {
   }
   prev = t
   if (frames % 3 === 0 || !running) display()
-  view.draw(r, input('points').checked, input('showContacts').checked ? contact : null)
+  view.draw(r, input('points').checked, contact, input('showContacts').checked, input('normals').checked)
   frames++
   if (t - then > 600) {
     el('perf').textContent =
@@ -217,5 +249,6 @@ function frame(t: number) {
   }
   requestAnimationFrame(frame)
 }
+input('speed').value = '.1'
 reset()
 requestAnimationFrame(frame)

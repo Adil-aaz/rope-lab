@@ -4,6 +4,8 @@ import type { Rope } from './physics/model.ts'
 import type { Scene } from './physics/scenes.ts'
 import { box, post, type Trial } from './physics/experiments.ts'
 import type { Contact } from './physics/contact.ts'
+import { SelfContact } from './physics/self.ts'
+import { scenarios, type SelfScene } from './physics/selfScenes.ts'
 
 export function viewer(host: HTMLElement) {
   const scene = new THREE.Scene(),
@@ -40,8 +42,18 @@ export function viewer(host: HTMLElement) {
   const markers = new THREE.InstancedMesh(
     new THREE.SphereGeometry(1, 8, 6),
     new THREE.MeshBasicMaterial({ color: 0xffce75 }),
-    769,
+    4096,
   )
+  const vectors = new THREE.BufferGeometry()
+  const segments = new THREE.BufferAttribute(new Float32Array(2048 * 18), 3)
+  vectors.setAttribute('position', segments)
+  const arrows = new THREE.LineSegments(
+    vectors,
+    new THREE.LineBasicMaterial({ color: 0xff83ac, depthTest: false }),
+  )
+  arrows.frustumCulled = false
+  arrows.renderOrder = 5
+  scene.add(arrows)
   const bead = new THREE.Mesh(
     new THREE.SphereGeometry(0.015, 16, 10),
     new THREE.MeshBasicMaterial({ color: 0x48bfff }),
@@ -82,7 +94,7 @@ export function viewer(host: HTMLElement) {
   let height = 2,
     width = 0,
     H = 0,
-    sceneId: Scene | Trial = 'sag'
+    sceneId: Scene | Trial | SelfScene = 'sag'
   function resize() {
     const W = host.clientWidth,
       h = host.clientHeight
@@ -106,7 +118,7 @@ export function viewer(host: HTMLElement) {
       ctx!.setTransform(px, 0, 0, px, 0, 0)
     }
   }
-  function home(id: Scene | Trial, r: Rope) {
+  function home(id: Scene | Trial | SelfScene, r: Rope) {
     sceneId = id
     const v = id === 'A1',
       bend = id === 'A3',
@@ -134,6 +146,26 @@ export function viewer(host: HTMLElement) {
         .copy(center)
         .add(wrap ? new THREE.Vector3(0.24, 5, 2.5) : new THREE.Vector3(1.1, 1.65, 3.8))
     }
+    const self = scenarios.includes(id as SelfScene)
+    if (self) {
+      const parallel = id === 'parallel' || id === 'slide',
+        coil = id === 'many'
+      height = id === 'slide' ? 0.86 : parallel ? 0.62 : coil ? 0.36 : 0.86
+      center.set(parallel ? -0.075 : 0, coil ? 0 : id === 'slide' ? 0.08 : parallel ? 0.02 : -0.085, 0)
+      grid.scale.setScalar(0.25)
+      grid.position.y = coil ? -0.125 : parallel ? -0.15 : -0.27
+      camera.position
+        .copy(center)
+        .add(
+          parallel
+            ? new THREE.Vector3(0.4, 1, 4)
+            : coil
+              ? new THREE.Vector3(3, 1, 1.2)
+              : new THREE.Vector3(id === 'cross' ? 3 : 1.3, 1.8, 3.8),
+        )
+    }
+    markers.material.depthTest = !self
+    markers.renderOrder = self ? 4 : 0
     nodes.material.depthTest = cylinder.visible || block.visible
     body.material.depthWrite = !nodes.material.depthTest
     camera.zoom = 1
@@ -145,7 +177,13 @@ export function viewer(host: HTMLElement) {
     const q = p.clone().project(camera)
     return [((1 + q.x) * width) / 2, ((1 - q.y) * H) / 2]
   }
-  function draw(r: Rope, particles: boolean, contact: Contact | null) {
+  function draw(
+    r: Rope,
+    particles: boolean,
+    contact: Contact | SelfContact | null,
+    show: boolean,
+    normals: boolean,
+  ) {
     resize()
     controls.update()
     camera.updateMatrixWorld()
@@ -237,21 +275,61 @@ export function viewer(host: HTMLElement) {
     body.instanceColor!.needsUpdate = true
     joint.count = pins
     markers.count = 0
-    for (const hit of contact?.active ?? []) {
-      const j = 3 * hit.first
+    function mark(j: number, t: number, R: number) {
       pose.position.fromArray(r.x, j)
-      if (hit.t) pose.position.lerp(b.fromArray(r.x, j + 3), hit.t)
-      pose.scale.setScalar(0.008)
+      if (t) pose.position.lerp(b.fromArray(r.x, j + 3), t)
+      pose.scale.setScalar(R)
       pose.updateMatrix()
       markers.setMatrixAt(markers.count++, pose.matrix)
       if (ctx) {
         const [x, y] = point(pose.position)
         ctx.fillStyle = '#ffce75'
         ctx.beginPath()
-        ctx.arc(x, y, 0.008 / size, 0, Math.PI * 2)
+        ctx.arc(x, y, R / size, 0, Math.PI * 2)
         ctx.fill()
       }
     }
+    let vertices = 0
+    if (contact instanceof SelfContact) {
+      const side = new THREE.Vector3(),
+        tip = new THREE.Vector3(),
+        wing = new THREE.Vector3()
+      const line = (p: THREE.Vector3, q: THREE.Vector3) => {
+        segments.setXYZ(vertices++, p.x, p.y, p.z)
+        segments.setXYZ(vertices++, q.x, q.y, q.z)
+        if (ctx) {
+          ctx.strokeStyle = '#ff83ac'
+          ctx.lineWidth = 1.5
+          ctx.beginPath()
+          ctx.moveTo(...(point(p) as [number, number]))
+          ctx.lineTo(...(point(q) as [number, number]))
+          ctx.stroke()
+        }
+      }
+      for (const hit of contact.active.slice(0, 2048)) {
+        if (show) {
+          mark(3 * hit.i, hit.s, 0.0046)
+          mark(3 * hit.j, hit.t, 0.0046)
+        }
+        if (normals) {
+          a.fromArray(r.x, 3 * hit.j).lerp(b.fromArray(r.x, 3 * hit.j + 3), hit.t)
+          dir.set(hit.nx, hit.ny, hit.nz)
+          tip.copy(a).addScaledVector(dir, 0.052)
+          side.crossVectors(dir, camera.getWorldDirection(wing)).normalize()
+          line(a, tip)
+          for (const sign of [-1, 1])
+            line(
+              tip,
+              wing
+                .copy(tip)
+                .addScaledVector(dir, -0.01)
+                .addScaledVector(side, sign * 0.005),
+            )
+        }
+      }
+    } else if (show && contact) for (const hit of contact.active) mark(3 * hit.first, hit.t, 0.008)
+    vectors.setDrawRange(0, vertices)
+    segments.needsUpdate = true
     markers.instanceMatrix.needsUpdate = true
     bead.position.fromArray(r.x, (3 * r.n) / 2)
     if (ctx && bead.visible) {

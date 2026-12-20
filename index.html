@@ -21,9 +21,9 @@
         </svg>
         ROPE LAB
       </div>
-      <span class="subtitle">Физический стенд</span>
+      <span class="subtitle">Self-Collision Lab</span>
       <div class="live"><b></b><span id="status">Расчёт</span></div>
-      <div class="tag">02B</div>
+      <div class="tag">02C</div>
     </header>
     <main>
       <section class="viewport">
@@ -63,6 +63,13 @@
       <aside>
         <div class="eyebrow">Параметры опыта</div>
         <select aria-label="Сценарий" id="scene">
+          <optgroup label="Self-Collision Lab">
+            <option value="loop">02C · Формирование петли</option>
+            <option value="cross">02C · Скрещение</option>
+            <option value="parallel">02C · Параллельные ветви</option>
+            <option value="slide">02C · Скольжение</option>
+            <option value="many">02C · Несколько витков</option>
+          </optgroup>
           <option value="wrap">02B · Цилиндрическая стойка</option>
           <option value="floor">02B · Плоскость</option>
           <option value="box">02B · Коробка</option>
@@ -94,7 +101,10 @@
         <div class="row checks">
           <label><input type="checkbox" checked id="points" /> Частицы</label
           ><label id="dampLabel"><input type="checkbox" id="damp" /> Демпфер A4</label>
-          <label id="markers"><input type="checkbox" checked id="showContacts" /> Контакты</label>
+          <label id="markers"
+            ><input type="checkbox" checked id="showContacts" /> <span id="pairLabel">Контакты</span></label
+          >
+          <label id="normalLabel"><input type="checkbox" checked id="normals" /> Нормали</label>
         </div>
         <label class="row" id="midLabel" style="justify-content: start"
           ><input type="checkbox" id="mid" /> Середина шага · A4 / XPBD-block</label
