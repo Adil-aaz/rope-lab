@@ -8,6 +8,7 @@ import type { Contact } from './physics/contact.ts'
 import { scenarios, sceneC, type SelfScene } from './physics/selfScenes.ts'
 import { SelfContact } from './physics/self.ts'
 import { bench, benches, Manipulation, type Bench } from './physics/manipulation.ts'
+import { capture } from './physics/replay.ts'
 import { pointer } from './pointer.ts'
 type Mode = Scene | Trial | SelfScene | Bench
 function isBench(id: Mode): id is Bench {
@@ -105,13 +106,15 @@ function reset() {
     const trial = isBench(id) ? bench(id, n) : isSelf(id) ? sceneC(id, n) : demo(id, n)
     r = trial.r
     contact = trial.c
-    const [s, k] = input('friction').value.split(',').map(Number)
-    contact.staticMu = s
-    contact.kineticMu = k
+    configureContact()
   } else {
     r = create(id, n, method)
     contact = null
   }
+  el('rejectLog').hidden = true
+  el('floorLabel').hidden = !['hands', 'thread', 'floor'].includes(id)
+  el('ropeOptions').hidden = isTrial(id)
+  el('surfaceOptions').hidden = isSelf(id)
   for (const name of ['legacy', 'dampLabel', 'midLabel']) el(name).hidden = !!contact
   for (const name of ['contactOptions', 'markers']) el(name).hidden = !contact
   el('normalLabel').hidden = !(isSelf(id) || isBench(id))
@@ -127,7 +130,7 @@ function reset() {
   el('title').textContent = labels[id][0]
   el('note').textContent = labels[id][1]
   el('code').textContent =
-    (isBench(id) ? '02D' : isSelf(id) ? '02C' : contact ? '02B' : id === 'sag' ? '3D' : id) +
+    (isBench(id) ? '03B' : isSelf(id) ? '02C' : contact ? '02B' : id === 'sag' ? '3D' : id) +
     '   /   ' +
     view.backend +
     (mid ? '   /   MIDPOINT' : '')
@@ -169,7 +172,63 @@ el('step').onclick = () => {
   display()
 }
 el('reset').onclick = reset
-el('friction').onchange = reset
+function configureContact() {
+  if (!contact) return
+  const enabled = input('floorOn').checked
+  el('floorText').textContent = enabled ? 'Пол вкл.' : 'Пол выкл.'
+  if (contact instanceof SelfContact) {
+    contact.staticMu = +input('ropeS').value
+    contact.kineticMu = +input('ropeK').value
+  }
+  const surface =
+    contact instanceof Manipulation ? contact.support : contact instanceof SelfContact ? null : contact
+  if (surface) {
+    surface.staticMu = +input('surfaceS').value
+    surface.kineticMu = +input('surfaceK').value
+    const off = surface.surface.kind === 'floor' && !enabled
+    for (const name of ['surfaceS', 'surfaceK', 'surfacePreset']) input(name).disabled = off
+    if (contact instanceof Manipulation) contact.floorEnabled = !off
+    else surface.floorEnabled = !off
+  }
+}
+for (const kind of ['rope', 'surface']) {
+  const preset = input(kind === 'rope' ? 'friction' : 'surfacePreset'),
+    s = input(kind + 'S'),
+    k = input(kind + 'K')
+  const update = () => {
+    if (isBench(id)) configureContact()
+    else reset()
+  }
+  preset.onchange = () => {
+    const values = preset.value.split(',').map(Number)
+    s.value = values[0].toFixed(2)
+    k.value = values[1].toFixed(2)
+    preset.value = ''
+    update()
+  }
+  for (const field of [s, k])
+    field.onchange = () => {
+      field.value = Math.max(0, Number(field.value) || 0).toFixed(2)
+      if (+s.value < +k.value) {
+        if (field === s) k.value = s.value
+        else s.value = k.value
+      }
+      update()
+    }
+}
+el('floorOn').onchange = reset
+el('rejectLog').onclick = () => {
+  if (!(contact instanceof SelfContact)) return
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(
+    new Blob([JSON.stringify({ state: capture(r, contact, id), rejections: contact.rejections })], {
+      type: 'application/json',
+    }),
+  )
+  a.download = 'rope-03b-rejections.json'
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+}
 for (const b of el('cameraPanel').querySelectorAll('button')) b.onclick = () => view.preset(r, b.id)
 el('damp').onchange = el('mid').onchange = reset
 document.addEventListener('visibilitychange', () => {
@@ -188,6 +247,7 @@ function tick() {
     } catch (error) {
       play(false)
       elapsed = 0
+      el('status').textContent = 'Отказ шага'
       el('note').textContent = 'Шаг остановлен: ' + String(error)
       return
     }
@@ -201,6 +261,10 @@ const row = (name: string, value: string) =>
   '<div class="row"><span>' + name + '</span><span class="value">' + value + '</span></div>'
 function display() {
   const q = metrics(r)
+  if (contact instanceof SelfContact && contact.retries) {
+    el('rejectLog').hidden = false
+    el('rejectLog').textContent = 'Отказы · ' + contact.retries + ' ↓ JSON'
+  }
   el('time').textContent = fmt(r.time, 4) + ' с'
   el('time').dataset.ticks = String(r.ticks)
   const probe = mid && r.ticks ? metrics(mid.stage) : q
@@ -212,10 +276,11 @@ function display() {
   el('readings').innerHTML =
     contact instanceof Manipulation
       ? row('Усилие захвата', fmt(contact.force) + ' Н') +
-        row('Опора · самоконтакт', contact.support.count + ' · ' + contact.count) +
+        row('Опора · покой / скольж.', contact.support.stuck + ' / ' + contact.support.sliding) +
+        row('Самоконтакт · пары', String(contact.count)) +
         row('Пик деформации', fmt(100 * contact.peakStrain, 2) + ' %') +
         row('Пик проникновения', fmt(contact.maxDepth * 1000, 4) + ' мм') +
-        row('Потери трения', fmt(1000 * (contact.D + contact.support.D)) + ' мДж') +
+        row('Потери трения', fmt(1000 * (contact.slideLoss + contact.support.D)) + ' мДж') +
         row('Скорость RMS', fmt(q.rms) + ' м/с')
       : contact
         ? row(
@@ -228,7 +293,10 @@ function display() {
           ) +
           row('Сумма нормальных сил', fmt(contact.load) + ' Н') +
           row('Сумма сил трения', fmt(contact.traction) + ' Н') +
-          row('Потери трения', fmt(contact.D * 1000, 4) + ' мДж') +
+          row(
+            'Потери трения',
+            fmt((contact instanceof SelfContact ? contact.slideLoss : contact.D) * 1000, 4) + ' мДж',
+          ) +
           row('Пик проникновения', fmt(contact.maxDepth * 1000, 5) + ' мм') +
           row('Скорость RMS', fmt(q.rms, 4) + ' м/с')
         : lead +

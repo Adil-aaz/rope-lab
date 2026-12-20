@@ -11,7 +11,7 @@ function peak(a: ArrayLike<number>, b: ArrayLike<number>) {
 }
 function audit(mode: Bench, friction = true) {
   const { r, c } = bench(mode)
-  if (!friction) c.staticMu = c.kineticMu = 0
+  if (!friction) c.staticMu = c.kineticMu = c.support.staticMu = c.support.kineticMu = 0
   const start = metrics(r).total
   let speedJump = 0,
     growth = 0,

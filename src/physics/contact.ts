@@ -11,6 +11,7 @@ export class Support extends Hit {
 // Each projected normal correction supplies a nonnegative Coulomb budget.
 // A vertex is registered once. Interior edge contacts have their own rows.
 export class Contact {
+  floorEnabled = true
   surface: Surface
   staticMu: number
   kineticMu: number
@@ -94,21 +95,29 @@ export class Contact {
     row.copy(f)
     row.first = i
   }
+  clear() {
+    this.budgets.fill(0)
+    this.tangents.fill(0)
+    for (const f of this.active) f.lambda = 0
+    this.active.length = 0
+    this.traction = this.load = this.count = this.stuck = this.sliding = this.interior = 0
+  }
   project(r: Rope, pass: number) {
     const { x, n, mat } = r,
       s = this.surface,
       rad = mat.diameter * 0.5
-    if (!pass) {
-      this.budgets.fill(0)
-      this.tangents.fill(0)
-      for (const f of this.active) f.lambda = 0
-      this.active.length = 0
-      this.traction = this.load = this.count = this.stuck = this.sliding = this.interior = 0
-    }
+    if (!pass) this.clear()
+    if (!this.floorEnabled && s.kind === 'floor') return
+    if (pass && s.kind === 'floor' && !s.Q) this.active.length = 0
     const { nodes, inside } = this.queries
     for (let i = 0; i <= n; i++) {
       const j = i * 3,
         a = nodes[i]
+      if (pass && s.kind === 'floor' && !s.Q && this.rows[i].lambda) {
+        // Recompute the unilateral plane multiplier, allowing unloading.
+        x[j + 1] -= r.w[i] * this.rows[i].lambda
+        this.budgets[j + 1] = this.rows[i].lambda = 0
+      }
       point(s, x[j], x[j + 1], x[j + 2], a)
       if (a.d < rad - 1e-14) this.push(r, i, a, this.rows[i], rad - a.d)
     }
@@ -136,7 +145,14 @@ export class Contact {
       const j = 3 * i,
         W = w[i],
         L = Math.sqrt(B[j] ** 2 + B[j + 1] ** 2 + B[j + 2] ** 2)
-      if (!L || !W) continue
+      if (!L || !W) {
+        if (T[j] || T[j + 1] || T[j + 2])
+          for (let k = j; k < j + 3; k++) {
+            x[k] -= W * T[k]
+            T[k] = 0
+          }
+        continue
+      }
       const X = x[j] - old[j] - W * T[j],
         Y = x[j + 1] - old[j + 1] - W * T[j + 1],
         Z = x[j + 2] - old[j + 2] - W * T[j + 2]
@@ -178,7 +194,8 @@ export class Contact {
       throw Error('Expected XPBD-block with matching free hinges')
     const { x, v, h, mat, ticks, time, lost } = r,
       rad = mat.diameter / 2
-    if (!ticks && this.queries.minimum(this.surface, x) < 0.95 * rad)
+    const disabled = !this.floorEnabled && this.surface.kind === 'floor'
+    if (!disabled && !ticks && this.queries.minimum(this.surface, x) < 0.95 * rad)
       throw Error('Initial overlap outside contact tolerance')
     this.history.set(x)
     this.vel.set(v)
@@ -213,7 +230,7 @@ export class Contact {
             (x[j] - r.old[j]) ** 2 + (x[j + 1] - r.old[j + 1]) ** 2 + (x[j + 2] - r.old[j + 2]) ** 2,
           )
         travel = Math.max(travel, Math.sqrt(d))
-        const gap = this.queries.minimum(this.surface, x) - rad
+        const gap = disabled ? Infinity : this.queries.minimum(this.surface, x) - rad
         depth = Math.max(depth, -gap)
         this.minGap = gap
         if (!(travel <= 0.5 * rad && depth <= 0.05 * rad)) {

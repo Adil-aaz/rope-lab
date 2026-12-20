@@ -77,9 +77,11 @@ export class Manipulation extends SelfContact {
   simultaneous = 0
   fixture: number[] = []
   private saved: number[] = []
+  #spare: Contact
   constructor(r: Rope, mode: Bench) {
     super(r)
     this.mode = mode
+    this.#spare = new Contact(r.n, mode === 'table' ? box : floor)
     this.support = new Contact(r.n, mode === 'table' ? box : floor)
   }
   release() {
@@ -101,39 +103,80 @@ export class Manipulation extends SelfContact {
     r.pin(i, fixed)
     this.solver.last = null
   }
+  private swapConstraints() {
+    const s = this.support,
+      b = this.#spare
+    ;[s.rows, b.rows] = [b.rows, s.rows]
+    ;[s.active, b.active] = [b.active, s.active]
+    ;[s.budgets, b.budgets] = [b.budgets, s.budgets]
+    ;[s.tangents, b.tangents] = [b.tangents, s.tangents]
+  }
   beginAttempt() {
     const s = this.support
     this.saved = [
       s.D,
       s.positive,
+      s.load,
+      s.traction,
+      s.count,
+      s.stuck,
+      s.sliding,
+      s.interior,
       this.selfDepth,
       this.solidDepth,
       this.peakStrain,
       this.peakSpeed,
       this.simultaneous,
+      this.force,
+      this.work,
+      ...(this.grip?.lambda ?? []),
     ]
+    this.swapConstraints()
     this.work = 0
   }
   rollback() {
     const s = this.support
+    this.swapConstraints()
     ;[
       s.D,
       s.positive,
+      s.load,
+      s.traction,
+      s.count,
+      s.stuck,
+      s.sliding,
+      s.interior,
       this.selfDepth,
       this.solidDepth,
       this.peakStrain,
       this.peakSpeed,
       this.simultaneous,
+      this.force,
+      this.work,
     ] = this.saved
-    this.work = 0
+    if (this.grip) this.grip.lambda = this.saved.slice(-3) as XYZ
   }
   externalWork() {
     return this.work
   }
-  project(r: Rope, p: number) {
+  floorEnabled = true
+  private surfaceD = 0
+  private surfacePositive = 0
+  beforeProjection(r: Rope, p: number) {
     this.grip?.project(r, p)
-    super.project(r, p)
-    this.support.project(r, p)
+    this.surfaceD = this.support.D
+    this.surfacePositive = this.support.positive
+  }
+  afterProjection(r: Rope, p: number) {
+    const s = this.support
+    if (!this.floorEnabled && s.surface.kind === 'floor') {
+      if (!p) s.clear()
+      return
+    }
+    s.D = this.surfaceD
+    s.positive = this.surfacePositive
+    s.traction = s.load = s.stuck = s.sliding = s.interior = 0
+    s.project(r, p)
   }
   finish(r: Rope) {
     super.finish(r)
@@ -162,16 +205,26 @@ export class Manipulation extends SelfContact {
   depth(r: Rope) {
     const a = super.depth(r),
       s = this.support
-    const b = Math.max(0, r.mat.diameter / 2 - s.queries.minimum(s.surface, r.x))
+    const b =
+      !this.floorEnabled && s.surface.kind === 'floor'
+        ? 0
+        : Math.max(0, r.mat.diameter / 2 - s.queries.minimum(s.surface, r.x))
     this.solidDepth = Math.max(this.solidDepth, b)
     this.selfDepth = Math.max(this.selfDepth, a)
     return Math.max(a, b)
   }
   advance(r: Rope) {
-    this.support.staticMu = this.staticMu
-    this.support.kineticMu = this.kineticMu
+    const s = this.support
+    if (!(s.staticMu >= s.kineticMu && s.kineticMu >= 0 && Number.isFinite(s.staticMu)))
+      throw Error('Invalid surface friction')
+    const target = this.grip?.target.slice() as XYZ
     this.grip?.slew(r.h)
-    super.advance(r)
+    try {
+      super.advance(r)
+    } catch (error) {
+      if (this.grip) this.grip.target = target
+      throw error
+    }
     this.totalWork += this.work
   }
 }

@@ -4,13 +4,65 @@
 [hidden] {
   display: none !important;
 }
-#friction {
+#rejectLog {
+  float: right;
+  letter-spacing: 0;
+  padding: 0;
+}
+#contactOptions {
+  margin-top: 7px;
+}
+@media (min-width: 851px) and (max-height: 835px) {
+  body aside:has(#anchors:not([hidden])) #readings .row,
+  body aside:has(#anchors:not([hidden])) #energy .row {
+    line-height: 1.47;
+  }
+  body aside:has(#anchors:not([hidden])) hr {
+    margin: 9px 0;
+  }
+}
+.muRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 60px 60px;
+  gap: 6px;
+  align-items: center;
+  font-size: 13px;
+  color: #c2d0de;
+  margin-top: 3px;
+}
+.muRow div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.muRow label,
+#rejectLog {
+  color: var(--green);
+  font-size: 12px;
+}
+.muRow abbr {
+  text-align: center;
+  cursor: help;
+  text-decoration: none;
+}
+.muRow select,
+.muRow input[type='number'] {
+  min-width: 0;
   width: 100%;
-  padding: 7px 9px;
+  padding: 2px 6px;
+  border-radius: 5px;
+  color: #f5faff;
+  background-color: #0a141e;
+  border: 1px solid #354957;
+  height: 25px;
   font-size: 13px;
 }
-#contactOptions .row {
-  margin-top: 9px;
+.muRow input[type='number'] {
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.muRow input:disabled {
+  opacity: 0.45;
 }
 #readings .row {
   font-variant-numeric: tabular-nums;

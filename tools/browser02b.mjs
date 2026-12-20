@@ -13,7 +13,7 @@ try {
   page.on('console', (e) => {
     if (e.type() === 'error') errors.push(e.text())
   })
-  await page.goto(pathToFileURL(resolve('dist/Rope-Lab-03A.html')).href)
+  await page.goto(pathToFileURL(resolve('dist/Rope-Lab-03B.html')).href)
   await page.waitForSelector('#time[data-ticks]', { timeout: 5000 })
   const ticks = async () => Number(await page.locator('#time').getAttribute('data-ticks'))
   for (const scene of ['wrap', 'floor', 'box']) {
@@ -40,7 +40,7 @@ try {
     }
   }
   await page.selectOption('#scene', 'wrap')
-  await page.selectOption('#friction', '0,0')
+  await page.selectOption('#surfacePreset', '0,0')
   await page.selectOption('#speed', '1')
   await page.waitForFunction(() => document.querySelector('#status').innerText === 'Пауза')
   assert.equal(await ticks(), 1344)

@@ -301,6 +301,11 @@ export function viewer(host: HTMLElement) {
         positions.setXYZ(i, a.x, a.y, a.z)
       }
     positions.needsUpdate = true
+    shade.visible =
+      (sceneId === 'hands' || sceneId === 'thread' || sceneId === 'floor') &&
+      !!contact &&
+      'floorEnabled' in contact &&
+      !!contact.floorEnabled
     if (shade.visible) {
       shadeGeometry.setDrawRange(0, r.n * 12)
       for (let i = 0; i <= r.n; i++) {

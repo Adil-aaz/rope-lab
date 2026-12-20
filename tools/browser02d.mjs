@@ -13,7 +13,7 @@ try {
   page.on('console', (e) => {
     if (e.type() === 'error') errors.push(e.text())
   })
-  await page.goto(pathToFileURL('dist/Rope-Lab-03A.html').href)
+  await page.goto(pathToFileURL('dist/Rope-Lab-03B.html').href)
   await page.waitForSelector('#gripState[data-u]')
   const state = async () =>
     page
@@ -158,7 +158,7 @@ try {
   }
   assert.deepEqual(errors, [])
   writeFileSync(
-    'results/interaction-03a.json',
+    'results/interaction-03b.json',
     JSON.stringify({ version: browser.version(), viewport, rows, errors, pass: true }, null, 2) + '\n',
   )
 } finally {
