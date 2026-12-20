@@ -23,7 +23,7 @@
       </div>
       <span class="subtitle">Физический стенд</span>
       <div class="live"><b></b><span id="status">Расчёт</span></div>
-      <div class="tag">02A</div>
+      <div class="tag">02B</div>
     </header>
     <main>
       <section class="viewport">
@@ -40,7 +40,7 @@
           </svg>
         </button>
         <div class="legend">
-          <span><i></i>Ось</span><span><i></i>Растяжение</span><span><i></i>Фиксация</span
+          <span><i></i>Ось</span><span><i></i>Растяжение</span><span id="contactLegend"><i></i>Контакт</span
           ><span><i></i>Частицы</span>
         </div>
         <div class="transport">
@@ -63,15 +63,29 @@
       <aside>
         <div class="eyebrow">Параметры опыта</div>
         <select aria-label="Сценарий" id="scene">
+          <option value="wrap">02B · Цилиндрическая стойка</option>
+          <option value="floor">02B · Плоскость</option>
+          <option value="box">02B · Коробка</option>
           <option value="sag">Свободный подвес</option>
           <option value="A1">A1 · Под собственным весом</option>
           <option value="A2">A2 · Две опоры</option>
           <option value="A3">A3 · Консоль</option>
           <option value="A4">A4 · Освобождение</option>
         </select>
-        <div class="row"><span>Решатель</span><small id="methodhint">совместный</small></div>
-        <div class="switch" id="method">
-          <button>PBD</button><button>XPBD</button><button class="on">XPBD-block</button>
+        <div id="legacy">
+          <div class="row"><span>Решатель</span><small id="methodhint">совместный</small></div>
+          <div class="switch" id="method">
+            <button>PBD</button><button>XPBD</button><button class="on">XPBD-block</button>
+          </div>
+        </div>
+        <div id="contactOptions">
+          <div class="row">Трение · μs / μk <small>XPBD-block</small></div>
+          <select id="friction" aria-label="Коэффициенты трения">
+            <option value="0,0">0 / 0 · Без трения</option>
+            <option value=".2,.15">0,20 / 0,15 · Малое</option>
+            <option selected value=".4,.3">0,40 / 0,30 · Базовое</option>
+            <option value=".65,.5">0,65 / 0,50 · Высокое</option>
+          </select>
         </div>
         <div class="row">Сегменты</div>
         <div class="switch" id="grid">
@@ -79,9 +93,10 @@
         </div>
         <div class="row checks">
           <label><input type="checkbox" checked id="points" /> Частицы</label
-          ><label><input type="checkbox" id="damp" /> Демпфер A4</label>
+          ><label id="dampLabel"><input type="checkbox" id="damp" /> Демпфер A4</label>
+          <label id="markers"><input type="checkbox" checked id="showContacts" /> Контакты</label>
         </div>
-        <label class="row" style="justify-content: start"
+        <label class="row" id="midLabel" style="justify-content: start"
           ><input type="checkbox" id="mid" /> Середина шага · A4 / XPBD-block</label
         >
         <hr />

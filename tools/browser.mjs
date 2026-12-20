@@ -12,7 +12,8 @@ try {
   page.on('console', (e) => {
     if (e.type() === 'error') errors.push(e.text())
   })
-  await page.goto(pathToFileURL(resolve('dist/Rope-Lab-02A.html')).href)
+  await page.goto(pathToFileURL(resolve('dist/Rope-Lab-02B.html')).href)
+  await page.selectOption('#scene', 'sag')
   await page.waitForSelector('#time[data-ticks]', { timeout: 5000 })
   const backend = await page.locator('#code').innerText()
   await page.waitForTimeout(1500)
@@ -77,7 +78,7 @@ try {
   }
   assert.deepEqual(errors, [])
   writeFileSync(
-    'results/browser.json',
+    'dist/browser-legacy.json',
     JSON.stringify({ browser: browser.version(), backend, viewport, results }, null, 2),
   )
 } finally {

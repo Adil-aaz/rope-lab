@@ -2,6 +2,8 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import type { Rope } from './physics/model.ts'
 import type { Scene } from './physics/scenes.ts'
+import { box, post, type Trial } from './physics/experiments.ts'
+import type { Contact } from './physics/contact.ts'
 
 export function viewer(host: HTMLElement) {
   const scene = new THREE.Scene(),
@@ -18,6 +20,34 @@ export function viewer(host: HTMLElement) {
   grid.material.transparent = true
   grid.material.opacity = 0.22
   scene.add(grid)
+  if (post.kind !== 'cylinder' || box.kind !== 'box') throw Error('Invalid demo geometry')
+  function solid(g: THREE.BufferGeometry) {
+    const object = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x344f64, roughness: 0.85 }))
+    const lines = new THREE.LineSegments(
+      new THREE.EdgesGeometry(g, 15),
+      new THREE.LineBasicMaterial({ color: 0x85a9ba }),
+    )
+    object.add(lines)
+    scene.add(object)
+    return object
+  }
+  const cylinder = solid(new THREE.CylinderGeometry(post.radius, post.radius, 2 * post.half, 96))
+  const block = solid(new THREE.BoxGeometry(box.halfX * 2, box.half * 2, box.halfZ * 2))
+  scene.add(new THREE.HemisphereLight(0xd5eeff, 0x678397, 1.45))
+  const light = new THREE.DirectionalLight(0xffffff, 2)
+  light.position.set(-3, 4, 1)
+  scene.add(light)
+  const markers = new THREE.InstancedMesh(
+    new THREE.SphereGeometry(1, 8, 6),
+    new THREE.MeshBasicMaterial({ color: 0xffce75 }),
+    769,
+  )
+  const bead = new THREE.Mesh(
+    new THREE.SphereGeometry(0.015, 16, 10),
+    new THREE.MeshBasicMaterial({ color: 0x48bfff }),
+  )
+  markers.frustumCulled = false
+  scene.add(markers, bead)
   const geometry = new THREE.BufferGeometry()
   const positions = new THREE.BufferAttribute(new Float32Array(385 * 3), 3)
   geometry.setAttribute('position', positions)
@@ -52,7 +82,7 @@ export function viewer(host: HTMLElement) {
   let height = 2,
     width = 0,
     H = 0,
-    sceneId: Scene = 'sag'
+    sceneId: Scene | Trial = 'sag'
   function resize() {
     const W = host.clientWidth,
       h = host.clientHeight
@@ -76,7 +106,7 @@ export function viewer(host: HTMLElement) {
       ctx!.setTransform(px, 0, 0, px, 0, 0)
     }
   }
-  function home(id: Scene, r: Rope) {
+  function home(id: Scene | Trial, r: Rope) {
     sceneId = id
     const v = id === 'A1',
       bend = id === 'A3',
@@ -91,6 +121,21 @@ export function viewer(host: HTMLElement) {
     grid.position.set(bend ? 1.35 : 0, v ? -1.67 : sag ? -0.62 : bend ? -0.048 : -0.32, 0)
     grid.scale.setScalar(bend ? 0.1 : 1)
     camera.position.copy(center).add(new THREE.Vector3(sag ? 0.64 : 0, sag ? 1.05 : 0.36, 3.8))
+    cylinder.visible = id === 'wrap'
+    block.visible = id === 'box'
+    bead.visible = id === 'wrap'
+    if (id === 'wrap' || id === 'floor' || id === 'box') {
+      const wrap = id === 'wrap'
+      height = wrap ? 1.08 : 1.24
+      grid.position.set(0, wrap ? -0.245 : id === 'floor' ? 0 : -0.35, 0)
+      grid.scale.setScalar(0.5)
+      center.set(0, id === 'floor' ? 0.07 : 0, wrap ? -0.098 : 0.065)
+      camera.position
+        .copy(center)
+        .add(wrap ? new THREE.Vector3(0.24, 5, 2.5) : new THREE.Vector3(1.1, 1.65, 3.8))
+    }
+    nodes.material.depthTest = cylinder.visible || block.visible
+    body.material.depthWrite = !nodes.material.depthTest
     camera.zoom = 1
     width = 0
     resize()
@@ -100,7 +145,7 @@ export function viewer(host: HTMLElement) {
     const q = p.clone().project(camera)
     return [((1 + q.x) * width) / 2, ((1 - q.y) * H) / 2]
   }
-  function draw(r: Rope, particles: boolean) {
+  function draw(r: Rope, particles: boolean, contact: Contact | null) {
     resize()
     controls.update()
     camera.updateMatrixWorld()
@@ -121,6 +166,23 @@ export function viewer(host: HTMLElement) {
           ctx.stroke()
         }
       }
+    }
+    if (ctx) {
+      // Wireframe projection for environments without WebGL.
+      for (const shape of [cylinder, block])
+        if (shape.visible) {
+          const attr = (shape.children[0] as THREE.LineSegments).geometry.getAttribute('position')
+          ctx.strokeStyle = '#85a9ba'
+          ctx.lineWidth = 1.5
+          ctx.beginPath()
+          for (let i = 0; i < attr.count; i += 2) {
+            const p = point(a.fromBufferAttribute(attr, i)),
+              q = point(a.fromBufferAttribute(attr, i + 1))
+            ctx.moveTo(p[0], p[1])
+            ctx.lineTo(q[0], q[1])
+          }
+          ctx.stroke()
+        }
     }
     geometry.setDrawRange(0, r.n + 1)
     nodes.visible = particles
@@ -174,6 +236,31 @@ export function viewer(host: HTMLElement) {
     body.instanceMatrix.needsUpdate = true
     body.instanceColor!.needsUpdate = true
     joint.count = pins
+    markers.count = 0
+    for (const hit of contact?.active ?? []) {
+      const j = 3 * hit.first
+      pose.position.fromArray(r.x, j)
+      if (hit.t) pose.position.lerp(b.fromArray(r.x, j + 3), hit.t)
+      pose.scale.setScalar(0.008)
+      pose.updateMatrix()
+      markers.setMatrixAt(markers.count++, pose.matrix)
+      if (ctx) {
+        const [x, y] = point(pose.position)
+        ctx.fillStyle = '#ffce75'
+        ctx.beginPath()
+        ctx.arc(x, y, 0.008 / size, 0, Math.PI * 2)
+        ctx.fill()
+      }
+    }
+    markers.instanceMatrix.needsUpdate = true
+    bead.position.fromArray(r.x, (3 * r.n) / 2)
+    if (ctx && bead.visible) {
+      const [x, y] = point(bead.position)
+      ctx.fillStyle = '#48bfff'
+      ctx.beginPath()
+      ctx.arc(x, y, 0.015 / size, 0, Math.PI * 2)
+      ctx.fill()
+    }
     joint.instanceMatrix.needsUpdate = true
     if (render) render.render(scene, camera)
   }
