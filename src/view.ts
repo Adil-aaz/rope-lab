@@ -4,6 +4,7 @@ import { compass } from './compass.ts'
 import type { Rope } from './physics/model.ts'
 import type { Scene } from './physics/scenes.ts'
 import type { Bench } from './physics/manipulation.ts'
+import { isSample } from './physics/bundle.ts'
 import { box, post, type Trial } from './physics/experiments.ts'
 import type { Contact } from './physics/contact.ts'
 import { SelfContact } from './physics/self.ts'
@@ -218,6 +219,17 @@ export function viewer(host: HTMLElement) {
               : new THREE.Vector3(0.5, 0.89, 1.4),
         )
     }
+    if (isSample(id)) {
+      const hanging = id === 'hanging',
+        pull = id === 'tension' || id === 'relax'
+      height = hanging ? 2.06 : pull ? 1.42 : id === 'turns' ? 0.39 : id === 'loose' ? 0.55 : 0.56
+      center.set(pull ? -0.5 : 0, hanging ? 0.84 : 0.025, pull ? 0.06 : 0)
+      grid.position.set(0, 0, 0)
+      grid.scale.setScalar(hanging || pull ? 0.5 : 0.2)
+      camera.position
+        .copy(center)
+        .add(hanging ? new THREE.Vector3(0.45, 0.45, 3) : new THREE.Vector3(0.3, 1, 0.96))
+    }
     markers.material.depthTest = !self
     markers.renderOrder = self ? 4 : 0
     nodes.material.depthTest = true
@@ -302,7 +314,7 @@ export function viewer(host: HTMLElement) {
       }
     positions.needsUpdate = true
     shade.visible =
-      (sceneId === 'hands' || sceneId === 'thread' || sceneId === 'floor') &&
+      (isSample(sceneId) || sceneId === 'hands' || sceneId === 'thread' || sceneId === 'floor') &&
       !!contact &&
       'floorEnabled' in contact &&
       !!contact.floorEnabled
@@ -454,7 +466,7 @@ export function viewer(host: HTMLElement) {
     if (id === 'projection') rig.switchLens(rig.camera !== rig.perspective)
     else if (id === 'home') rig.reset()
     else rig.focus(r, id === 'focus' ? undefined : (id as Angle))
-    if (id !== 'projection') panel.dataset.angle = id
+    if (id !== 'projection' && id !== 'focus') panel.dataset.angle = id
   }
   return {
     home,

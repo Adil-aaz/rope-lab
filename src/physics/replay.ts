@@ -10,6 +10,7 @@ export function capture(r: Rope, c: SelfContact, id: string) {
   return {
     id,
     n: r.n,
+    material: { ...r.mat },
     ticks: r.ticks,
     h: r.h,
     gravity: r.gravity,
@@ -36,7 +37,9 @@ export function capture(r: Rope, c: SelfContact, id: string) {
 }
 export function restore(data: ReturnType<typeof capture>) {
   const { n, bench: b } = data
-  const { r, c } = b ? bench(b.mode, n) : sceneC(data.id as SelfScene, n)
+  const { r, c } = b
+    ? bench(b.mode, n, data.material)
+    : sceneC(data.id as SelfScene, n, undefined, data.material)
   r.ticks = data.ticks
   r.h = data.h
   r.time = r.h * r.ticks

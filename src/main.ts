@@ -10,6 +10,8 @@ import { SelfContact } from './physics/self.ts'
 import { bench, benches, Manipulation, type Bench } from './physics/manipulation.ts'
 import { capture } from './physics/replay.ts'
 import { pointer } from './pointer.ts'
+import { sample as materialFor, type Profile } from './physics/materials.ts'
+import { isSample, command, loaded } from './physics/bundle.ts'
 type Mode = Scene | Trial | SelfScene | Bench
 function isBench(id: Mode): id is Bench {
   return benches.includes(id as Bench)
@@ -24,6 +26,12 @@ const el = (s: string) => document.getElementById(s)!
 const input = (s: string) => el(s) as HTMLInputElement
 const view = viewer(el('view'))
 const labels: Record<Mode, [string, string]> = {
+  hanging: ['Свободное свисание', 'Конец A закреплён. Нижний конец свободен.'],
+  loose: ['Свободная петля', 'Один свободный виток на плоскости. Оба конца подвижны.'],
+  turns: ['Три витка', 'Витки одной верёвки опираются друг на друга под собственным весом.'],
+  bundle: ['Плотный пучок', 'Оба конца свободны. Для растяжения можно закрепить A и изменить тягу B.'],
+  tension: ['Пучок под натяжением', 'Тяга B плавно возрастает до 1,5 Н. Конец A закреплён.'],
+  relax: ['Пучок после разгрузки', 'Тяга B достигает 1,5 Н и снимается с 2 до 2,5 с. Конец A закреплён.'],
   hands: [
     'Свободная верёвка',
     'Потяните верёвку мышью. Клавиши A и B закрепляют концы, Esc снимает захват.',
@@ -73,6 +81,8 @@ let id: Mode = 'hands',
   n = 96,
   r = sceneC('loop', n).r
 let contact: Contact | SelfContact | null = null
+let profile: Profile = 'Flexible',
+  manual: number | null = null
 const hand = pointer(
   view,
   () => (contact instanceof Manipulation ? { r, c: contact } : null),
@@ -97,22 +107,41 @@ function play(on: boolean) {
   if (!on) display()
   prev = performance.now()
 }
+let failedStep = false
 function reset() {
+  failedStep = false
   hand.release()
+  manual = null
+  el('materialPanel').hidden = !(id === 'hands' || isSample(id))
+  el('loading').hidden = !loaded(id)
+  for (const b of el('profile').querySelectorAll('button')) {
+    const selected = b.textContent === profile
+    b.classList.toggle('on', selected)
+    b.setAttribute('aria-pressed', String(selected))
+    b.onclick = () => {
+      profile = b.innerText as Profile
+      reset()
+    }
+  }
   for (const key of ['anchors', 'handles']) el(key).hidden = !isBench(id)
   el('grabHint').hidden = !isBench(id)
   el('legend').hidden = isBench(id)
   if (isTrial(id) || isSelf(id) || isBench(id)) {
-    const trial = isBench(id) ? bench(id, n) : isSelf(id) ? sceneC(id, n) : demo(id, n)
+    const trial = isBench(id)
+      ? bench(id, n, id === 'hands' || isSample(id) ? materialFor(profile) : undefined)
+      : isSelf(id)
+        ? sceneC(id, n)
+        : demo(id, n)
     r = trial.r
     contact = trial.c
+    el('constants').textContent = 'EA ' + r.mat.EA + ' Н · EI ' + Math.round(r.mat.EI * 1e6) + ' мкН·м²'
     configureContact()
   } else {
     r = create(id, n, method)
     contact = null
   }
   el('rejectLog').hidden = true
-  el('floorLabel').hidden = !['hands', 'thread', 'floor'].includes(id)
+  el('floorLabel').hidden = !isSample(id) && !['hands', 'thread', 'floor'].includes(id)
   el('ropeOptions').hidden = isTrial(id)
   el('surfaceOptions').hidden = isSelf(id)
   for (const name of ['legacy', 'dampLabel', 'midLabel']) el(name).hidden = !!contact
@@ -130,7 +159,17 @@ function reset() {
   el('title').textContent = labels[id][0]
   el('note').textContent = labels[id][1]
   el('code').textContent =
-    (isBench(id) ? '03B' : isSelf(id) ? '02C' : contact ? '02B' : id === 'sag' ? '3D' : id) +
+    (isSample(id) || id === 'hands'
+      ? '03C · ' + profile
+      : isBench(id)
+        ? '02D'
+        : isSelf(id)
+          ? '02C'
+          : contact
+            ? '02B'
+            : id === 'sag'
+              ? '3D'
+              : id) +
     '   /   ' +
     view.backend +
     (mid ? '   /   MIDPOINT' : '')
@@ -151,8 +190,13 @@ function group(s: string, choose: (s: string) => void) {
 }
 group('method', (s) => (method = s as Method))
 group('grid', (s) => (n = +s))
+// Dense coils can have more than a hundred normals. Keep the overlay
+// available, and remember independent choices in the two scene families.
+const normals = [input('normals').checked, false]
 el('scene').onchange = () => {
+  normals[Number(isSample(id))] = input('normals').checked
   id = input('scene').value as Mode
+  input('normals').checked = normals[Number(isSample(id))]
   input('speed').value =
     id === 'A4' ? '.025' : isSelf(id) ? '.1' : id === 'sag' || isTrial(id) ? '.25' : '1'
   reset()
@@ -217,15 +261,27 @@ for (const kind of ['rope', 'surface']) {
     }
 }
 el('floorOn').onchange = reset
+input('pull').oninput = () => {
+  manual = +input('pull').value
+  display()
+}
+el('unload').onclick = () => {
+  manual = 0
+  display()
+}
 el('rejectLog').onclick = () => {
   if (!(contact instanceof SelfContact)) return
+  const state = capture(r, contact, id)
+  // A rejected step already carries its applied force. At a completed
+  // boundary, export the upcoming command without advancing the live state.
+  if (loaded(id) && !failedStep) state.force[3 * n] = nextForce()
   const a = document.createElement('a')
   a.href = URL.createObjectURL(
-    new Blob([JSON.stringify({ state: capture(r, contact, id), rejections: contact.rejections })], {
+    new Blob([JSON.stringify({ state, rejections: contact.rejections })], {
       type: 'application/json',
     }),
   )
-  a.download = 'rope-03b-rejections.json'
+  a.download = 'rope-03c-rejections.json'
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 }
@@ -239,12 +295,20 @@ function sample() {
   trace.push([q.kinetic, q.axial, q.bending, q.total])
   if (trace.length > 481) trace.shift()
 }
+function nextForce() {
+  const f = -r.force[3 * n],
+    target = manual ?? command(id, r.time)
+  return manual === null ? -target : -(f + Math.max(-3 * r.h, Math.min(3 * r.h, target - f)))
+}
 function tick() {
   if (contact) {
+    if (loaded(id)) r.force[3 * n] = nextForce()
     if (id === 'floor') load(r, r.time >= 0.4 && r.time < 0.6 ? 6 : 0)
     try {
       contact.advance(r)
+      failedStep = false
     } catch (error) {
+      failedStep = true
       play(false)
       elapsed = 0
       el('status').textContent = 'Отказ шага'
@@ -261,6 +325,15 @@ const row = (name: string, value: string) =>
   '<div class="row"><span>' + name + '</span><span class="value">' + value + '</span></div>'
 function display() {
   const q = metrics(r)
+  if (loaded(id)) {
+    const actual = -r.force[3 * n]
+    if (manual === null) input('pull').value = String(actual)
+    else input('pull').value = String(manual)
+    el('newtons').textContent =
+      fmt(actual, 2) +
+      ' Н' +
+      (manual !== null && Math.abs(manual - actual) > 0.01 ? ' → ' + fmt(manual, 2) : '')
+  }
   if (contact instanceof SelfContact && contact.retries) {
     el('rejectLog').hidden = false
     el('rejectLog').textContent = 'Отказы · ' + contact.retries + ' ↓ JSON'
@@ -278,6 +351,10 @@ function display() {
       ? row('Усилие захвата', fmt(contact.force) + ' Н') +
         row('Опора · покой / скольж.', contact.support.stuck + ' / ' + contact.support.sliding) +
         row('Самоконтакт · пары', String(contact.count)) +
+        (isSample(id)
+          ? row('Прижим · трение', fmt(contact.load, 2) + ' · ' + fmt(contact.traction, 2) + ' Н') +
+            row('Покой · скольжение', contact.stuck + ' / ' + contact.sliding)
+          : '') +
         row('Пик деформации', fmt(100 * contact.peakStrain, 2) + ' %') +
         row('Пик проникновения', fmt(contact.maxDepth * 1000, 4) + ' мм') +
         row('Потери трения', fmt(1000 * (contact.slideLoss + contact.support.D)) + ' мДж') +
@@ -326,11 +403,15 @@ let then = performance.now(),
 function frame(t: number) {
   if (running) {
     elapsed += Math.min(0.08, Math.max(0, (t - prev) / 1000)) * Number(input('speed').value)
+    // Keep input responsive in dense samples. Finish each full guarded
+    // step before yielding and report the achieved simulation rate.
+    const deadline = isSample(id) ? performance.now() + 20 : Infinity
     let count = 0
     while (running && elapsed >= dt && count++ < 96) {
       tick()
       elapsed -= dt
       steps++
+      if (deadline !== Infinity && performance.now() >= deadline) break
     }
     if (elapsed > 0.1) elapsed = 0.1
   }

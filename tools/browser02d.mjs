@@ -13,8 +13,10 @@ try {
   page.on('console', (e) => {
     if (e.type() === 'error') errors.push(e.text())
   })
-  await page.goto(pathToFileURL('dist/Rope-Lab-03B.html').href)
+  await page.goto(pathToFileURL('dist/Rope-Lab-03C.html').href)
   await page.waitForSelector('#gripState[data-u]')
+  // Compare with 02D and 03B on the original material.
+  await page.locator('#profile button').filter({ hasText: 'Standard' }).click()
   const state = async () =>
     page
       .locator('#gripState')
@@ -158,7 +160,7 @@ try {
   }
   assert.deepEqual(errors, [])
   writeFileSync(
-    'results/interaction-03b.json',
+    'results/interaction-03c.json',
     JSON.stringify({ version: browser.version(), viewport, rows, errors, pass: true }, null, 2) + '\n',
   )
 } finally {

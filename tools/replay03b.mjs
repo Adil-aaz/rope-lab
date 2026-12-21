@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 const revisions = {
+  baseline03b: '13be0408cd4b379de16a1bd48be9c92126860f31',
   a: 'b9234368bac1990e6d2bd9757741e3386a2122df',
   d: '16e8be210a9d12fb3ca3cf9aa34652feea02e2d1',
 }
@@ -19,7 +20,7 @@ export async function api(version) {
       if (!execFileSync('git', ['ls-tree', revisions[version], 'src/physics/' + file]).length) continue
       let code = execFileSync('git', ['show', ref], { encoding: 'utf8' })
       // Observe the old guards, without changing any branch or numerical expression.
-      if (file === 'self.ts')
+      if (file === 'self.ts' && version !== 'baseline03b')
         code = code.replace(
           'this.retries++',
           `

@@ -150,6 +150,9 @@ export class SelfContact {
   get count() {
     return this.active.length
   }
+  get candidateCount() {
+    return this.candidates.length
+  }
   constructor(r: Rope) {
     this.tree = new Pairs(r.n, r.l, r.mat.diameter)
     this.solver = new Bending(r.n)
@@ -230,6 +233,9 @@ export class SelfContact {
             j = key % r.n
           const gap = r.mat.diameter - this.tmp.measure(r.x, i, j)
           if (gap > worst) worst = Math.max(worst, gap - this.allowance(r, i, j))
+          // This scan only decides whether to perform another full sweep.
+          // The final depth audit still visits every candidate.
+          if (worst >= 1e-8) break
         }
         if (worst < 1e-8) break
         this.D = D

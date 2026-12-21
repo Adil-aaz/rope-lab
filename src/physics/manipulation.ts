@@ -1,12 +1,13 @@
-import { Rope } from './model.ts'
+import { Rope, material, type Material } from './model.ts'
+import { samples, isSample, initialize } from './bundle.ts'
 import { SelfContact } from './self.ts'
 import { Contact } from './contact.ts'
 import { floor, box } from './experiments.ts'
 import { sceneC } from './selfScenes.ts'
 
 export type XYZ = [number, number, number]
-export type Bench = 'hands' | 'thread' | 'table'
-export const benches = ['hands', 'thread', 'table'] as const
+export const benches = ['hands', 'thread', 'table', ...samples] as const
+export type Bench = (typeof benches)[number]
 export function at(r: Rope, u: number, x = r.x): XYZ {
   const i = Math.min(Math.floor(u), r.n - 1),
     t = u - i,
@@ -256,12 +257,13 @@ function eye(s: number): XYZ {
   }
   return [-x, y, z]
 }
-export function bench(mode: Bench, n = 96) {
-  const r = new Rope(n, 'XPBD-block'),
+export function bench(mode: Bench, n = 96, mat: Material = material) {
+  const r = new Rope(n, 'XPBD-block', mat),
     c = new Manipulation(r, mode)
   r.gravity = 9.81
   r.drag = 2
-  if (mode === 'thread') {
+  if (isSample(mode)) initialize(r, mode)
+  else if (mode === 'thread') {
     for (let i = 0; i <= n; i++) r.x.set(eye(i * r.l), i * 3)
     c.fixture = [6, 25, 40, 59].map((k) => (k * n) / 96)
     for (const i of c.fixture) r.pin(i)

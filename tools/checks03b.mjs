@@ -25,7 +25,7 @@ function energy(r) {
   const { kinetic, axial, bending, potential, total } = metrics(r)
   return { kinetic, axial, bending, potential, total }
 }
-function experiment({ r, c }) {
+export function experiment({ r, c }) {
   const start = energy(r),
     initial = r.x.slice(),
     begin = performance.now()

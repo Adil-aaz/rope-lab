@@ -1,4 +1,4 @@
-import { Rope } from './model.ts'
+import { Rope, material, type Material } from './model.ts'
 import { SelfContact } from './self.ts'
 
 export const scenarios = ['cross', 'parallel', 'slide', 'loop', 'many'] as const
@@ -8,7 +8,7 @@ type Vec = [number, number, number]
 
 // Invert arclength of a construction curve once. The solver has no
 // access to this curve after the initial coordinates have been sampled.
-function shape(r: Rope, point: (t: number) => Vec) {
+export function shape(r: Rope, point: (t: number) => Vec) {
   const M = 8192,
     arc = new Float64Array(M + 1)
   let p = point(0)
@@ -57,8 +57,13 @@ for (let k = 0; k < 1024; k++) {
   const u = (k + 0.5) / 1024
   armRun -= (Math.hypot(0.17, 0.079 * 6 * u * (1 - u)) - 0.17) / 1024
 }
-export function sceneC(id: SelfScene, n: number, gap = id === 'loop' ? 0.034 : 0.012) {
-  const r = new Rope(n, 'XPBD-block'),
+export function sceneC(
+  id: SelfScene,
+  n: number,
+  gap = id === 'loop' ? 0.034 : 0.012,
+  mat: Material = material,
+) {
+  const r = new Rope(n, 'XPBD-block', mat),
     c = new SelfContact(r)
   if (id === 'loop' || id === 'cross') {
     shape(r, (t) => eye(t, gap))
