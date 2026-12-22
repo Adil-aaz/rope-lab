@@ -118,7 +118,11 @@ export class Contact {
         x[j + 1] -= r.w[i] * this.rows[i].lambda
         this.budgets[j + 1] = this.rows[i].lambda = 0
       }
-      point(s, x[j], x[j + 1], x[j + 2], a)
+      // For the horizontal plane the signed distance is exactly y.
+      if (s.kind === 'floor' && !s.Q) {
+        if (x[j + 1] >= rad - 1e-14) continue
+        a.set(x[j + 1], 0, 1, 0)
+      } else point(s, x[j], x[j + 1], x[j + 2], a)
       if (a.d < rad - 1e-14) this.push(r, i, a, this.rows[i], rad - a.d)
     }
     if (s.kind !== 'floor') {
@@ -142,8 +146,9 @@ export class Contact {
     }
     if (this.staticMu === 0) return
     for (let i = 0; i <= r.n; i++) {
-      const j = 3 * i,
-        W = w[i],
+      const j = 3 * i
+      if (!B[j] && !B[j + 1] && !B[j + 2] && !T[j] && !T[j + 1] && !T[j + 2]) continue
+      const W = w[i],
         L = Math.sqrt(B[j] ** 2 + B[j + 1] ** 2 + B[j + 2] ** 2)
       if (!L || !W) {
         if (T[j] || T[j + 1] || T[j + 2])

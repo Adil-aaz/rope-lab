@@ -4,7 +4,7 @@
 [hidden] {
   display: none !important;
 }
-#rejectLog {
+#recording, #rejectLog {
   float: right;
   letter-spacing: 0;
   padding: 0;
@@ -36,7 +36,7 @@
   justify-content: space-between;
 }
 .muRow label,
-#rejectLog {
+#recording, #rejectLog {
   color: var(--green);
   font-size: 12px;
 }

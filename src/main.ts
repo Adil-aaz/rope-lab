@@ -1,3 +1,5 @@
+import { Runner, replayInWorker } from './runner.ts'
+import { nextForce, controls, type Reply } from './physics/session.ts'
 import { viewer } from './view.ts'
 import { dt, type Method } from './physics/model.ts'
 import { create, advance, type Scene } from './physics/scenes.ts'
@@ -11,7 +13,7 @@ import { bench, benches, Manipulation, type Bench } from './physics/manipulation
 import { capture } from './physics/replay.ts'
 import { pointer } from './pointer.ts'
 import { sample as materialFor, type Profile } from './physics/materials.ts'
-import { isSample, command, loaded } from './physics/bundle.ts'
+import { isSample, loaded } from './physics/bundle.ts'
 type Mode = Scene | Trial | SelfScene | Bench
 function isBench(id: Mode): id is Bench {
   return benches.includes(id as Bench)
@@ -88,6 +90,7 @@ const hand = pointer(
   () => (contact instanceof Manipulation ? { r, c: contact } : null),
   () => r,
 )
+const runner = new Runner()
 let running = true,
   elapsed = 0,
   prev = performance.now(),
@@ -99,6 +102,10 @@ const colors = ['#51e6c9', '#ff9a6a', '#bd9cff', '#f5faff']
 const trace: number[][] = []
 function play(on: boolean) {
   running = on
+  if (!on) {
+    runner.cancel()
+    elapsed = 0
+  }
   el('play').innerHTML =
     '<svg viewBox="0 0 24 24"><path d="' +
     (on ? 'M6 5h4v14H6zm8 0h4v14h-4z' : 'M6 4v16l13-8z') +
@@ -140,6 +147,8 @@ function reset() {
     r = create(id, n, method)
     contact = null
   }
+  runner.reset(r, contact instanceof Manipulation ? contact : null)
+  el('recording').hidden = !(contact instanceof Manipulation)
   el('rejectLog').hidden = true
   el('floorLabel').hidden = !isSample(id) && !['hands', 'thread', 'floor'].includes(id)
   el('ropeOptions').hidden = isTrial(id)
@@ -160,7 +169,7 @@ function reset() {
   el('note').textContent = labels[id][1]
   el('code').textContent =
     (isSample(id) || id === 'hands'
-      ? '03C · ' + profile
+      ? '03D · ' + profile
       : isBench(id)
         ? '02D'
         : isSelf(id)
@@ -212,7 +221,8 @@ el('play').onclick = () => {
 }
 el('step').onclick = () => {
   play(false)
-  tick()
+  if (contact instanceof Manipulation) runner.send(r, contact, manual, 1)
+  else tick()
   display()
 }
 el('reset').onclick = reset
@@ -269,12 +279,27 @@ el('unload').onclick = () => {
   manual = 0
   display()
 }
+el('recording').onclick = () => {
+  if (!runner.log) return
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(runner.log)], { type: 'application/json' }))
+  a.download = 'rope-03d-input.json'
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+}
+for (const k of ['pinA', 'pinB'])
+  el(k).addEventListener('click', () => {
+    if (contact instanceof Manipulation) {
+      runner.cancel()
+      runner.record(r.ticks, controls(r, contact, manual, runner.serial))
+    }
+  })
 el('rejectLog').onclick = () => {
   if (!(contact instanceof SelfContact)) return
   const state = capture(r, contact, id)
   // A rejected step already carries its applied force. At a completed
   // boundary, export the upcoming command without advancing the live state.
-  if (loaded(id) && !failedStep) state.force[3 * n] = nextForce()
+  if (loaded(id) && !failedStep) state.force[3 * n] = nextForce(r, id, manual)
   const a = document.createElement('a')
   a.href = URL.createObjectURL(
     new Blob([JSON.stringify({ state, rejections: contact.rejections })], {
@@ -295,14 +320,8 @@ function sample() {
   trace.push([q.kinetic, q.axial, q.bending, q.total])
   if (trace.length > 481) trace.shift()
 }
-function nextForce() {
-  const f = -r.force[3 * n],
-    target = manual ?? command(id, r.time)
-  return manual === null ? -target : -(f + Math.max(-3 * r.h, Math.min(3 * r.h, target - f)))
-}
 function tick() {
   if (contact) {
-    if (loaded(id)) r.force[3 * n] = nextForce()
     if (id === 'floor') load(r, r.time >= 0.4 && r.time < 0.6 ? 6 : 0)
     try {
       contact.advance(r)
@@ -400,18 +419,48 @@ function display() {
 let then = performance.now(),
   frames = 0,
   steps = 0
+function pump() {
+  if (!running || !(contact instanceof Manipulation) || runner.pending) return
+  const count = Math.min(96, Math.floor(elapsed / dt))
+  if (count > 0) runner.send(r, contact, manual, count)
+}
+runner.worker.onmessage = ({ data }: MessageEvent<Reply>) => {
+  if (!(contact instanceof Manipulation)) return
+  if (runner.pending?.seq === data.seq && runner.pending.grip !== contact.grip) {
+    runner.cancel()
+    pump()
+    return
+  }
+  if (!runner.commit(r, contact, data)) return
+  const done = r.ticks - data.start
+  steps += done
+  elapsed = Math.max(0, elapsed - done * dt)
+  trace.push(...data.samples)
+  if (trace.length > 481) trace.splice(0, trace.length - 481)
+  failedStep = !!data.error
+  if (failedStep) {
+    play(false)
+    el('status').textContent = 'Отказ шага'
+    el('note').textContent = 'Шаг остановлен: ' + data.error
+  } else if (!running) display()
+  else pump()
+}
+runner.worker.onerror = (e) => {
+  play(false)
+  el('status').textContent = 'Ошибка Worker'
+  el('note').textContent = e.message
+}
 function frame(t: number) {
   if (running) {
     elapsed += Math.min(0.08, Math.max(0, (t - prev) / 1000)) * Number(input('speed').value)
-    // Keep input responsive in dense samples. Finish each full guarded
-    // step before yielding and report the achieved simulation rate.
-    const deadline = isSample(id) ? performance.now() + 20 : Infinity
-    let count = 0
-    while (running && elapsed >= dt && count++ < 96) {
-      tick()
-      elapsed -= dt
-      steps++
-      if (deadline !== Infinity && performance.now() >= deadline) break
+    if (contact instanceof Manipulation) pump()
+    else {
+      let count = 0
+      while (running && elapsed >= dt && count++ < 96) {
+        tick()
+        elapsed -= dt
+        steps++
+      }
     }
     if (elapsed > 0.1) elapsed = 0.1
   }
@@ -425,7 +474,8 @@ function frame(t: number) {
       Math.round((frames * 1000) / (t - then)) +
       ' FPS  /  ' +
       fmt((steps * dt * 1000) / (t - then), 2) +
-      '× факт.'
+      '× факт.' +
+      (contact instanceof Manipulation ? ' · Worker ' + Math.round(runner.stats.roundtrip) + ' мс' : '')
     frames = steps = 0
     then = t
   }
@@ -433,12 +483,25 @@ function frame(t: number) {
 }
 // Opt-in, read-only snapshots for production browser regressions.
 if (new URLSearchParams(location.search).has('inspect')) {
+  Object.defineProperty(window, 'ropeReplay', { value: replayInWorker })
+  Object.defineProperty(window, 'ropeTiming', {
+    value: () => ({
+      ticks: r.ticks,
+      events: runner.log?.events.length,
+      pending: !!runner.pending,
+      moving: !!view.rig.flight,
+      ...runner.stats,
+    }),
+  })
   Object.defineProperty(window, 'ropeSnapshot', {
     value: () => {
       const { rig, canvas } = view
       const { left, top, width, height } = canvas.getBoundingClientRect()
       return {
         physics: JSON.stringify({ r, contact }),
+        worker: runner.stats,
+        commands: runner.log?.events.length,
+        pending: !!runner.pending,
         points: Array.from({ length: r.n + 1 }, (_, i) => {
           const [x, y] = view.point(rig.camera.position.clone().fromArray(r.x, 3 * i))
           return [left + x, top + y]

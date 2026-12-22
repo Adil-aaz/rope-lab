@@ -100,35 +100,58 @@ export class Closest {
       m = w * p - u * r,
       n = u * q - v * p,
       det = l * l + m * m + n * n
-    let best = Infinity
-    for (let h = 0; h < 5; h++) {
-      let s = 0,
-        t = 0
-      if (h < 2) {
-        s = h
-        t = C ? clamp((E + s * B) / C) : 0
-      } else if (h < 4) {
-        t = h - 2
-        s = A ? clamp((t * B - D) / A) : 0
-      } else {
-        if (det <= 1e-28 * A * C) break
-        s = ((q * Z - r * Y) * l + (r * X - p * Z) * m + (p * Y - q * X) * n) / det
-        t = ((v * Z - w * Y) * l + (w * X - u * Z) * m + (u * Y - v * X) * n) / det
-        if (s < 0 || t < 0 || s > 1 || t > 1) break
-      }
-      const dx = X + s * u - t * p,
-        dy = Y + s * v - t * q,
-        dz = Z + s * w - t * r,
-        f = dx * dx + dy * dy + dz * dz
+    // Fixed candidate order preserves ties at shared vertices. Use scalar
+    // locals until all five features have been compared.
+    let bs = 0,
+      bt = C ? clamp((E + 0 * B) / C) : 0
+    let dx = X + bs * u - bt * p,
+      dy = Y + bs * v - bt * q,
+      dz = Z + bs * w - bt * r
+    let best = dx * dx + dy * dy + dz * dz
+    let s = 1,
+      t = C ? clamp((E + B) / C) : 0
+    dx = X + s * u - t * p
+    dy = Y + s * v - t * q
+    dz = Z + s * w - t * r
+    let f = dx * dx + dy * dy + dz * dz
+    if (f < best) {
+      best = f
+      bs = s
+      bt = t
+    }
+    for (let end = 0; end <= 1; end++) {
+      t = end
+      s = A ? clamp((t * B - D) / A) : 0
+      dx = X + s * u - t * p
+      dy = Y + s * v - t * q
+      dz = Z + s * w - t * r
+      f = dx * dx + dy * dy + dz * dz
       if (f < best) {
         best = f
-        this.s = s
-        this.t = t
-        this.nx = dx
-        this.ny = dy
-        this.nz = dz
+        bs = s
+        bt = t
       }
     }
+    if (det > 1e-28 * A * C) {
+      s = ((q * Z - r * Y) * l + (r * X - p * Z) * m + (p * Y - q * X) * n) / det
+      t = ((v * Z - w * Y) * l + (w * X - u * Z) * m + (u * Y - v * X) * n) / det
+      if (s >= 0 && s <= 1 && t >= 0 && t <= 1) {
+        dx = X + s * u - t * p
+        dy = Y + s * v - t * q
+        dz = Z + s * w - t * r
+        f = dx * dx + dy * dy + dz * dz
+        if (f < best) {
+          best = f
+          bs = s
+          bt = t
+        }
+      }
+    }
+    this.s = bs
+    this.t = bt
+    this.nx = X + bs * u - bt * p
+    this.ny = Y + bs * v - bt * q
+    this.nz = Z + bs * w - bt * r
     this.d = Math.sqrt(best)
     if (this.d > 1e-13) {
       this.nx /= this.d

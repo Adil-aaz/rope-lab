@@ -14,6 +14,39 @@ export class Pair extends Closest {
   tx = 0
   ty = 0
   tz = 0
+  // A previous normal is only a trial separating axis. Project BOTH
+  // current segments again. Their convex hulls are disjoint by more than
+  // the diameter if the projected intervals are. Fall back near equality.
+  separated(x: Float64Array, a: number, b: number, d: number) {
+    const { nx, ny, nz } = this
+    const X = x[a] - x[b],
+      Y = x[a + 1] - x[b + 1],
+      Z = x[a + 2] - x[b + 2]
+    const u = x[a + 3] - x[a],
+      v = x[a + 4] - x[a + 1],
+      w = x[a + 5] - x[a + 2]
+    const p = x[b + 3] - x[b],
+      q = x[b + 4] - x[b + 1],
+      r = x[b + 5] - x[b + 2]
+    const gap =
+      X * nx +
+      Y * ny +
+      Z * nz +
+      Math.min(0, u * nx + v * ny + w * nz) -
+      Math.max(0, p * nx + q * ny + r * nz)
+    const scale =
+      1 +
+      Math.abs(X) +
+      Math.abs(Y) +
+      Math.abs(Z) +
+      Math.abs(u) +
+      Math.abs(v) +
+      Math.abs(w) +
+      Math.abs(p) +
+      Math.abs(q) +
+      Math.abs(r)
+    return gap > d + 1e-12 * scale && nx * nx + ny * ny + nz * nz <= 1 + 1e-14
+  }
   // Remove the entire previous row at its old material coordinates.
   // The new unilateral projection can reduce (or release) its reaction.
   undo(r: Rope) {
@@ -36,7 +69,7 @@ export class Pair extends Closest {
     const { s, t, i, j } = this
     for (let k = 0; k < 4; k++) {
       const a = k < 2 ? i + k : j + k - 2,
-        b = r.w[a] * [1 - s, s, t - 1, -t][k]
+        b = r.w[a] * (k === 0 ? 1 - s : k === 1 ? s : k === 2 ? t - 1 : -t)
       r.x[3 * a] += b * x
       r.x[3 * a + 1] += b * y
       r.x[3 * a + 2] += b * z
@@ -57,7 +90,7 @@ export class Pair extends Closest {
       e = 0
     for (let k = 0; k < 4; k++) {
       const p = 3 * (k < 2 ? i + k : j + k - 2),
-        w = [1 - s, s, t - 1, -t][k]
+        w = k === 0 ? 1 - s : k === 1 ? s : k === 2 ? t - 1 : -t
       a += w * (r.x[p] - r.old[p])
       b += w * (r.x[p + 1] - r.old[p + 1])
       e += w * (r.x[p + 2] - r.old[p + 2])
@@ -274,6 +307,7 @@ export class SelfContact {
         i = Math.floor(key / r.n),
         j = key % r.n
       const f = rows[k] ?? (rows[k] = new Pair())
+      if (p && !f.lambda && f.separated(r.x, 3 * i, 3 * j, d)) continue
       // Linearise at the coupled iterate before removing this row. Measuring
       // the normal in the unconstrained state can change nearest features
       // under heavy load and make repeated sweeps oscillate.

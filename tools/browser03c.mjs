@@ -40,7 +40,7 @@ const rate = () =>
       }),
   )
 try {
-  await page.goto(pathToFileURL('dist/Rope-Lab-03C.html').href + '?inspect')
+  await page.goto(pathToFileURL('dist/Rope-Lab-03D.html').href + '?inspect')
   await waitTicks(96)
   await pause()
   assert.equal((await state()).r.mat.EI, 1e-5)
@@ -148,13 +148,14 @@ try {
   const { r, c } = restore(data.state)
   c.advance(r)
   await page.click('#step')
+  await waitTicks(r.ticks)
   const next = await state()
   const delta = Math.max(...r.x.map((v, i) => Math.abs(v - next.r.x[i])))
   assert.ok(delta < 1e-9 && next.r.ticks === r.ticks)
   const journal = { events: data.rejections.length, ticks: r.ticks, delta }
   assert.deepEqual(errors, [])
   writeFileSync(
-    'results/browser-03c.json',
+    'results/validation-03c-03d.json',
     JSON.stringify(
       { browser: browser.version(), layout, profiles, runs, journal, errors, status: 'PASS' },
       null,
