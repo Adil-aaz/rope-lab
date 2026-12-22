@@ -1,3 +1,4 @@
+import { AudioEngine } from './game/audio.ts'
 import { shell } from './game/shell.ts'
 import { Runner, replayInWorker } from './runner.ts'
 import { nextForce, controls, type Reply } from './physics/session.ts'
@@ -22,7 +23,7 @@ import {
 } from './physics/manipulation.ts'
 import { capture } from './physics/replay.ts'
 import { pointer } from './pointer.ts'
-import { sample as materialFor, type Profile } from './physics/materials.ts'
+import { sample as materialFor, workshopMaterial, type Profile } from './physics/materials.ts'
 import { isSample, loaded } from './physics/bundle.ts'
 type Mode = Scene | Trial | SelfScene | Bench
 function isBench(id: Mode): id is Bench {
@@ -103,6 +104,7 @@ const hand = pointer(
   () => (contact instanceof Manipulation ? { r, c: contact } : null),
   () => r,
 )
+const sound = new AudioEngine()
 const runner = new Runner()
 let running = true,
   elapsed = 0,
@@ -115,6 +117,7 @@ const colors = ['#51e6c9', '#ff9a6a', '#bd9cff', '#f5faff']
 const trace: number[][] = []
 function play(on: boolean) {
   running = on
+  sound.play(on)
   if (!on) {
     runner.cancel()
     elapsed = 0
@@ -135,6 +138,7 @@ let script: TrialCommand[] = [],
 let acknowledgements: number[][] = []
 let pendingMove: { when: number; hand: Side; u: number; start: XYZ; tick: number }[] = []
 function reset() {
+  sound.clear()
   game.reset()
   script = []
   until = Infinity
@@ -169,10 +173,12 @@ function reset() {
           id,
           n,
           dual
-            ? materialFor('Flexible')
-            : id === 'hands' || isSample(id)
-              ? materialFor(profile)
-              : undefined,
+            ? workshopMaterial(game.classic)
+            : id === 'tension' && profile === 'Flexible' && !game.classic
+              ? workshopMaterial()
+              : id === 'hands' || isSample(id)
+                ? materialFor(profile)
+                : undefined,
         )
       : isSelf(id)
         ? sceneC(id, n)
@@ -208,7 +214,9 @@ function reset() {
   el('note').textContent = labels[id][1]
   el('code').textContent =
     (dual
-      ? '04A · Flexible'
+      ? game.classic
+        ? '04A · Flexible'
+        : '04B · PES'
       : isSample(id) || id === 'hands'
         ? '03D · ' + profile
         : isBench(id)
@@ -544,6 +552,7 @@ function pump() {
     (script[0]?.tick ?? Infinity) - r.ticks,
     Math.floor(elapsed / dt),
   )
+  runner.sound = sound.enabled
   if (count > 0) runner.send(r, contact, manual, count)
 }
 runner.worker.onmessage = ({ data }: MessageEvent<Reply>) => {
@@ -557,6 +566,7 @@ runner.worker.onmessage = ({ data }: MessageEvent<Reply>) => {
     return
   }
   if (!runner.commit(r, contact, data)) return
+  sound.receive(data.audio)
   if (pendingMove.length) {
     const now = performance.now()
     pendingMove = pendingMove.filter((m) => {
@@ -627,6 +637,11 @@ function frame(t: number) {
   hand.navigate()
   view.draw(r, input('points').checked, contact, input('showContacts').checked, input('normals').checked)
   hand.draw()
+  sound.update(view.rig.camera)
+  if (game.lab && !params.has('legacy') && !(frames % 6)) {
+    el('audioDebug').hidden = false
+    el('audioDebug').textContent = sound.debug()
+  }
   if (game.playing && contact instanceof Manipulation) game.hud(r, contact)
   if (runner.inspect) runner.drawMs += performance.now() - drawStart
   frames++
@@ -645,7 +660,12 @@ function frame(t: number) {
 }
 // Diagnostics are opt-in. The separate test flag also enables scheduled inputs.
 if (new URLSearchParams(location.search).has('inspect')) {
+  Object.defineProperty(window, 'ropeAudio', { value: () => sound.snapshot() })
   if (params.has('test')) {
+    Object.defineProperty(window, 'ropeBytes', {
+      value: () => [...new Uint8Array(r.x.buffer), ...new Uint8Array(r.v.buffer)],
+    })
+    Object.defineProperty(window, 'ropeAudioTap', { value: () => sound.analyser })
     Object.defineProperty(window, 'ropeQueue', {
       value: (commands: TrialCommand[], end: number) => {
         reset()
@@ -702,6 +722,7 @@ if (new URLSearchParams(location.search).has('inspect')) {
 }
 const game = shell(
   {
+    sound,
     hand,
     view,
     play,

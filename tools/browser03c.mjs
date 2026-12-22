@@ -40,7 +40,7 @@ const rate = () =>
       }),
   )
 try {
-  await page.goto(pathToFileURL('dist/Rope-04A.html').href + '?legacy&inspect')
+  await page.goto(pathToFileURL('dist/Rope-04B.html').href + '?legacy&inspect')
   await waitTicks(96)
   await pause()
   assert.equal((await state()).r.mat.EI, 1e-5)
@@ -155,7 +155,7 @@ try {
   const journal = { events: data.rejections.length, ticks: r.ticks, delta }
   assert.deepEqual(errors, [])
   writeFileSync(
-    'results/validation-03c-04a.json',
+    'results/validation-03c-04b.json',
     JSON.stringify(
       { browser: browser.version(), layout, profiles, runs, journal, errors, status: 'PASS' },
       null,

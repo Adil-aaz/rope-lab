@@ -8,7 +8,7 @@ self.onmessage = ({ data }: MessageEvent<Job | { log: Recording }>) => {
   }
   const received = performance.timeOrigin + performance.now()
   if (data.init) sim = new Session(data.init)
-  const packet = sim.run(data.input, data.count, 10, data.graph)
+  const packet = sim.run(data.input, data.count, 10, data.graph, data.sound, data.grabs)
   // Transfer a snapshot. The integrator owns its original arrays across jobs.
   const t = performance.now(),
     r = packet.rope

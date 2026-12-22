@@ -1,3 +1,4 @@
+import { Acoustics } from './sound.ts'
 import { command, loaded } from './bundle.ts'
 import type { Rope } from './model.ts'
 import { twoHands, Manipulation, sides, type Side, type XYZ } from './manipulation.ts'
@@ -77,6 +78,7 @@ export function checkpoint(r: Rope, c: Manipulation, serial: number) {
 }
 export type Checkpoint = ReturnType<typeof checkpoint>
 export class Session {
+  meter = new Acoustics()
   r: Rope
   c: Manipulation
   serial: number
@@ -131,7 +133,7 @@ export class Session {
     if (loaded(c.mode)) r.force[3 * r.n] = nextForce(r, c.mode, manual)
     c.advance(r)
   }
-  run(input: Controls, count: number, budget = Infinity, graph = true) {
+  run(input: Controls, count: number, budget = Infinity, graph = true, sound = false, grabs = 0) {
     const { r, c } = this,
       start = r.ticks,
       t = performance.now(),
@@ -142,9 +144,11 @@ export class Session {
     let error = '',
       acceptedSubsteps = 0
     try {
+      if (sound) this.meter.begin()
       this.apply(input)
       for (let i = 0; i < count; i++) {
         this.step(input.manual)
+        if (sound) this.meter.observe(r, c, !i, i + 1 === count, grabs)
         acceptedSubsteps += c.substeps
         pairs += c.count
         surfaces += c.support.count
@@ -160,6 +164,7 @@ export class Session {
     const s = c.support
     return {
       start,
+      audio: sound && r.ticks > start ? this.meter.packet : null,
       acceptedSubsteps,
       pairs,
       surfaces,
@@ -177,6 +182,7 @@ export class Session {
       rope: { ticks: r.ticks, time: r.time, x: r.x, v: r.v, force: r.force, lost: r.lost },
       contact: {
         scale: c.scale,
+        refinedUntil: c.refinedUntil,
         slideLoss: c.slideLoss,
         active: c.active,
         load: c.load,
@@ -199,7 +205,15 @@ export class Session {
     }
   }
 }
-export type Job = { graph?: boolean; seq: number; init?: Checkpoint; input: Controls; count: number }
+export type Job = {
+  sound?: boolean
+  grabs?: number
+  graph?: boolean
+  seq: number
+  init?: Checkpoint
+  input: Controls
+  count: number
+}
 export type Reply = ReturnType<Session['run']> & {
   seq: number
   received: number

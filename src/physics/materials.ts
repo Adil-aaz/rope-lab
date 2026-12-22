@@ -11,3 +11,9 @@ export function sample(name: Profile, length: number = material.length): Materia
   const { density, diameter, EA, EI } = profiles[name]
   return { length, mass: length * density, diameter, EA, EI }
 }
+// Versioned numeric fields travel with the SI parameters in every capture.
+// A missing revision retains the original 03E / 04A grip and time stepping.
+export function workshopMaterial(classic = false): Material {
+  const a = sample('Flexible')
+  return classic ? a : { ...a, revision: 401, mass: 0.122 * a.length, EA: 900, gripK: 230, refineTicks: 8 }
+}

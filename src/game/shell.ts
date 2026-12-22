@@ -34,7 +34,18 @@ const icon = (k: keyof typeof icons) =>
 const action = (id: string, k: keyof typeof icons, text: string) =>
   '<button id="' + id + '" aria-label="' + text + '" title="' + text + '">' + icon(k) + '</button>'
 const key = 'rope.workshop.04a'
-const defaults = { quality: 1, shadows: 1, sensitivity: 1, depth: 1, hints: true, done: false }
+const defaults = {
+  classic: false,
+  master: 0.84,
+  rope: 0.85,
+  enabled: true,
+  quality: 1,
+  shadows: 1,
+  sensitivity: 1,
+  depth: 1,
+  hints: true,
+  done: false,
+}
 function load() {
   const s = { ...defaults }
   try {
@@ -42,11 +53,15 @@ function load() {
     for (const k of ['quality', 'shadows'] as const) if ([0, 1, 2].includes(x[k])) s[k] = x[k]
     for (const k of ['sensitivity', 'depth'] as const)
       if (Number.isFinite(x[k]) && x[k] >= 0.3 && x[k] <= 2) s[k] = x[k]
-    for (const k of ['hints', 'done'] as const) if (typeof x[k] === 'boolean') s[k] = x[k]
+    for (const k of ['hints', 'done', 'enabled', 'classic'] as const)
+      if (typeof x[k] === 'boolean') s[k] = x[k]
+    for (const k of ['master', 'rope'] as const)
+      if (Number.isFinite(x[k]) && x[k] >= 0 && x[k] <= 1) s[k] = x[k]
   } catch {}
   return s
 }
 type Host = {
+  sound: import('./audio.ts').AudioEngine
   hand: ReturnType<typeof pointer>
   view: ReturnType<typeof viewer>
   play: (run: boolean) => void
@@ -58,6 +73,7 @@ type Host = {
 export function shell(host: Host, legacy: boolean) {
   const { view, hand } = host
   const s = load()
+  if (!legacy) host.sound.configure(s)
   const save = () => {
     try {
       localStorage.setItem(key, JSON.stringify(s))
@@ -84,7 +100,7 @@ export function shell(host: Host, legacy: boolean) {
  <button id="prefs">${icon('settings')}<span>Настройки</span></button>
  </nav>
  </div>
- <div class="edition">04A <i></i> МАСТЕРСКАЯ</div>
+ <div class="edition">04B <i></i> МАСТЕРСКАЯ</div>
  </div>
  <div id="hud">
  <div class="topLeft surface"><button id="flat">${icon('bench')}Стол</button><button id="withPost">${icon('peg')}Стойка</button></div>
@@ -103,6 +119,11 @@ export function shell(host: Host, legacy: boolean) {
  <label>Скорость камеры<input id="sensitivity" type="range" min="0.3" max="2" step="0.1"><output></output></label>
  <label>Чувствительность глубины<input id="depth" type="range" min="0.3" max="2" step="0.1"><output></output></label>
  <label>Подсказки<input type="checkbox" id="hints"></label>
+ <label>Звук<input type="checkbox" id="enabled"></label>
+ <label>Общая громкость<input id="master" type="range" min="0" max="1" step=".01"><output></output></label>
+ <label>Верёвка<input id="rope" type="range" min="0" max="1" step=".01"><output></output></label>
+ <div id="compare"><span></span><button id="switchMaterial"></button></div>
+ <small class="credit">Rope pull 2.wav · Huggy13ear · Freesound #138958 · CC BY 4.0 · фрагменты</small>
  <button id="screen">${icon('full')}<span></span></button><small id="persist" hidden>Локальное сохранение недоступно</small>
  </div>
  <div id="reference">${[
@@ -275,6 +296,44 @@ export function shell(host: Host, legacy: boolean) {
     s.hints = field('hints').checked
     save()
   }
+  const reflect = () => {
+    $('compare').querySelector('span')!.textContent = s.classic ? '04A · Исходная' : '04B · Полиэстер'
+    $('switchMaterial').textContent = 'Сбросить и включить ' + (s.classic ? '04B' : '04A')
+  }
+  reflect()
+  $('switchMaterial').onclick = () => {
+    s.classic = !s.classic
+    save()
+    reflect()
+    if (screen === 'work') {
+      host.reset()
+      pause(true)
+      configure()
+    } else {
+      available = false
+      menu()
+    }
+  }
+  field('enabled').checked = s.enabled
+  field('enabled').onchange = () => {
+    s.enabled = field('enabled').checked
+    host.sound.configure(s)
+    save()
+  }
+  for (const k of ['master', 'rope'] as const) {
+    const el = field(k)
+    const show = () => {
+      el.nextElementSibling!.textContent = Math.round(s[k] * 100) + '%'
+    }
+    el.value = String(s[k])
+    show()
+    el.oninput = () => {
+      s[k] = Number(el.value)
+      show()
+      host.sound.configure(s)
+      save()
+    }
+  }
   const full = () => {
     $('screen').querySelector('span')!.textContent = document.fullscreenElement
       ? 'Выйти из полного экрана'
@@ -393,6 +452,9 @@ export function shell(host: Host, legacy: boolean) {
   }
   configure()
   return {
+    get classic() {
+      return legacy || s.classic
+    },
     get playing() {
       return screen === 'work'
     },

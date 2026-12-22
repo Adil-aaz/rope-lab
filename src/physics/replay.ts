@@ -16,6 +16,7 @@ export function capture(r: Rope, c: SelfContact, id: string) {
     gravity: r.gravity,
     drag: r.drag,
     scale: c.scale,
+    ...(r.mat.refineTicks?{refinedUntil:c.refinedUntil}:{}),
     x: Array.from(r.x),
     v: Array.from(r.v),
     w: Array.from(r.w),
@@ -58,6 +59,7 @@ export function restore(data: ReturnType<typeof capture>) {
   c.staticMu = data.staticMu
   c.kineticMu = data.kineticMu
   c.scale = data.scale
+  c.refinedUntil=data.refinedUntil??0
   if (c instanceof Manipulation && b) {
     c.floorEnabled = b.floor
     c.support.staticMu = b.staticMu

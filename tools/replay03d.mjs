@@ -18,7 +18,7 @@ if (process.argv.includes('--node')) {
   })
   try {
     const page = await browser.newPage()
-    await page.goto(pathToFileURL('dist/Rope-04A.html').href + '?legacy&inspect')
+    await page.goto(pathToFileURL('dist/Rope-04B.html').href + '?legacy&inspect')
     await page.click('#play')
     state = await page.evaluate((data) => window.ropeReplay(data), log)
   } finally {

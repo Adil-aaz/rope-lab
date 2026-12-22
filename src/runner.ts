@@ -30,6 +30,7 @@ export async function replayInWorker(log: Recording) {
 // One bounded request in flight. Invalidation discards speculative work and
 // restarts from the visible tick, including the grip's actual slew target.
 export class Runner {
+  sound = false
   worker = new Solver()
   log: Recording | null = null
   serial = 0
@@ -72,6 +73,20 @@ export class Runner {
     const input = controls(r, c, manual, this.serial)
     const seq = ++this.seq
     const job: Job = { seq, input, count, graph: !document.body.classList.contains('game') }
+    if (this.sound) {
+      const prev = this.log?.events.at(-1)?.input
+      job.sound = true
+      const left =
+        input.grip &&
+        (!prev?.grip ||
+          (input.dual
+            ? prev.dual?.generation.Left !== input.dual.generation.Left
+            : input.serial !== prev.serial))
+      const right =
+        input.dual?.right &&
+        (!prev?.dual?.right || prev.dual.generation.Right !== input.dual.generation.Right)
+      job.grabs = (left ? 1 : 0) | (right ? 2 : 0)
+    }
     if (this.restart) {
       job.init = checkpoint(r, c, this.serial)
       this.restart = false

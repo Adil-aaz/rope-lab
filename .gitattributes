@@ -3,3 +3,6 @@ artifacts/Rope-Lab-03D-FIX.html -text -diff linguist-generated=true
 artifacts/Rope-Lab-03E.html -text -diff linguist-generated=true
 tools/fix/plane.wasm binary
 artifacts/Rope-04A.html -text -diff linguist-generated=true
+artifacts/Rope-04B.html -text -diff linguist-generated=true
+*.mp3 binary
+*.wav binary

@@ -12,7 +12,7 @@ try {
   page.on('console', (e) => {
     if (e.type() === 'error') errors.push(e.text())
   })
-  await page.goto(pathToFileURL(resolve('dist/Rope-04A.html')).href + '?legacy')
+  await page.goto(pathToFileURL(resolve('dist/Rope-04B.html')).href + '?legacy')
   await page.selectOption('#scene', 'sag')
   await page.waitForSelector('#time[data-ticks]', { timeout: 5000 })
   const backend = await page.locator('#code').innerText()

@@ -141,6 +141,7 @@ export interface Rejection {
 export class SelfContact {
   rejections: Rejection[] = []
   refinements = 0
+  refinedUntil = 0
   measuredSelf = 0
   minLength = Infinity
   slideLoss = 0
@@ -420,7 +421,8 @@ export class SelfContact {
     let speed2 = 0
     for (let j = 0; j < v.length; j += 3)
       speed2 = Math.max(speed2, v[j] ** 2 + v[j + 1] ** 2 + v[j + 2] ** 2)
-    const startK = Math.max(1, Math.ceil((Math.sqrt(speed2) * h) / (0.24 * d)))
+    // Retain half steps briefly after a recovered retry. All safety tests still apply.
+    const startK = Math.max(this.refinedUntil>r.ticks?2:1, Math.ceil((Math.sqrt(speed2) * h) / (0.24 * d)))
     if (startK > 128) throw Error('No safe step: travel requires ' + startK + ' substeps (limit 128)')
     const oldScale = this.scale
     const initial = metrics(r)
@@ -517,6 +519,7 @@ export class SelfContact {
         this.maxDepth = Math.max(this.maxDepth, depth)
         this.maxTravel = Math.max(this.maxTravel, travel)
         this.bound = Math.min(this.bound, Math.sqrt((0.975 * d) ** 2 - travel ** 2))
+        if(retry&&mat.refineTicks)this.refinedUntil=ticks+1+mat.refineTicks
         this.substeps = k
         if (k > 1) for (let i = 0; i < r.n; i++) r.stretch[i] *= k * k
         r.h = h

@@ -416,7 +416,7 @@ body.game {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 54px;
+  min-height: 39px;
   border-bottom: 1px solid #d8bd8a26;
   color: var(--ivory);
   font:
@@ -527,4 +527,30 @@ body.developer .tag:after {
   #targetCue:before {
     animation: none;
   }
+}
+#compare {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 14px 0 10px;
+  font-size: 14px;
+}
+#ropeGame #switchMaterial {
+  border: 1px solid #d5ad7080;
+  color: #f3c47f;
+  padding: 7px 9px;
+  border-radius: 5px;
+  font-size: 13px;
+}
+#preferences .credit {
+  display: block;
+  font-size: 10px;
+  color: #c7b294;
+}
+#preferences output {
+  width: 40px;
+  text-align: right;
+}
+#preferences + #reference[hidden] + #done {
+  margin-top: 5px;
 }
