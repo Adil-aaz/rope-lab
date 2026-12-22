@@ -1,0 +1,81 @@
+{
+  "version": "159.0.4402.72",
+  "viewport": {
+    "width": 1366,
+    "height": 768
+  },
+  "free": {
+    "seconds": 3.5065,
+    "ticks": 6576,
+    "rate": 0.9767574504491658,
+    "fps": 60.173962640809926,
+    "latency": {
+      "p50": 31.199999999254942,
+      "p95": 39,
+      "max": 51.899999998509884
+    },
+    "commands": 118
+  },
+  "m06": {
+    "reset": 0,
+    "seconds": 3.849800000000745,
+    "fps": 60.262870798471376,
+    "rate": 0.519507506883374,
+    "movingFrames": 24,
+    "progress": 467,
+    "angle": "top",
+    "ticks": 3842,
+    "stage": 0,
+    "events": 1,
+    "side": "Left",
+    "dragging": false,
+    "endPoint": [
+      -1.152507127421486,
+      0.006,
+      0.12666396298182636
+    ],
+    "drawMs": 607.8999999649823,
+    "maxDebt": 0.1,
+    "pending": true,
+    "moving": false,
+    "batches": 290,
+    "ms": 3053.9999999962747,
+    "roundtrip": 10.5,
+    "acceptedSubsteps": 3842,
+    "rejectedAttempts": 0
+  },
+  "hand": {
+    "id": "hands",
+    "ticks": 7818,
+    "commands": 124,
+    "worker": {
+      "x": 0,
+      "v": 0,
+      "status": "PASS"
+    },
+    "node": {
+      "x": 0,
+      "v": 0,
+      "status": "PASS"
+    }
+  },
+  "tension": {
+    "id": "tension",
+    "ticks": 4142,
+    "commands": 2,
+    "worker": {
+      "x": 0,
+      "v": 0,
+      "status": "PASS"
+    },
+    "node": {
+      "x": 0,
+      "v": 0,
+      "status": "PASS"
+    }
+  },
+  "errors": [],
+  "P2": "PASS",
+  "P3free": "PASS",
+  "P3load": "FAIL"
+}
