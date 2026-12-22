@@ -140,6 +140,7 @@ export interface Rejection {
 
 export class SelfContact {
   rejections: Rejection[] = []
+  refinements = 0
   measuredSelf = 0
   minLength = Infinity
   slideLoss = 0
@@ -276,6 +277,7 @@ export class SelfContact {
         if (worst < 1e-8) break
         this.D = D
         this.positive = positive
+        this.refinements++
         this.sweep(r, p)
         this.afterProjection?.(r, p)
       }

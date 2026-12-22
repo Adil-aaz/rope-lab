@@ -1,3 +1,4 @@
+import { sample } from './materials.ts'
 import { Rope, material, type Material } from './model.ts'
 import { samples, isSample, initialize } from './bundle.ts'
 import { SelfContact } from './self.ts'
@@ -6,7 +7,7 @@ import { floor, box } from './experiments.ts'
 import { sceneC } from './selfScenes.ts'
 
 export type XYZ = [number, number, number]
-export const benches = ['hands', 'thread', 'table', ...samples] as const
+export const benches = ['dual', 'hands', 'thread', 'table', ...samples] as const
 export type Bench = (typeof benches)[number]
 export function at(r: Rope, u: number, x = r.x): XYZ {
   const i = Math.min(Math.floor(u), r.n - 1),
@@ -20,19 +21,47 @@ export function dist(a: XYZ, b: XYZ) {
 
 // One isotropic compliant link at a fixed material coordinate. The input
 // target is a command, never a particle position or prescribed velocity.
-class Grip {
+export type Side = 'Left' | 'Right'
+export const sides = ['Left', 'Right'] as const
+export class Grip {
+  hand: Side
+  segment: number
+  t: number
+  stiffness = 170
+  damping = 1.25
+  limit = 2.2
+  velocity: XYZ = [0, 0, 0]
+  previous: { target: XYZ; lambda: XYZ; force: number; work: number; velocity: XYZ } | null = null
+  force = 0
+  work = 0
+  state: 'Grabbing' | 'Holding' = 'Grabbing'
+
   u: number
   goal: XYZ
   target: XYZ
   lambda: XYZ = [0, 0, 0]
-  constructor(r: Rope, u: number) {
+  constructor(r: Rope, u: number, hand: Side = 'Left') {
+    this.hand = hand
+    this.segment = Math.min(Math.floor(u), r.n - 1)
+    this.t = u - this.segment
     this.u = u
     this.goal = at(r, u)
     this.target = [...this.goal]
   }
   slew(h: number) {
+    this.previous = {
+      target: [...this.target],
+      lambda: [...this.lambda],
+      velocity: [...this.velocity],
+      force: this.force,
+      work: this.work,
+    }
     const f = Math.min(1, h * 45, (1.25 * h) / Math.max(1e-12, dist(this.goal, this.target)))
-    for (let k = 0; k < 3; k++) this.target[k] += f * (this.goal[k] - this.target[k])
+    for (let k = 0; k < 3; k++) {
+      const dx = f * (this.goal[k] - this.target[k])
+      this.velocity[k] = dx / h
+      this.target[k] += dx
+    }
   }
   project(r: Rope, pass: number) {
     const { u, lambda: L, target } = this,
@@ -42,8 +71,8 @@ class Grip {
       t = u - i,
       s = 1 - t,
       W = w[i] * s * s + w[i + 1] * t * t
-    const K = 170 * h * h,
-      C = 1.25 * h
+    const K = this.stiffness * h * h,
+      C = this.damping * h
     const next: XYZ = [0, 0, 0]
     let sq = 0
     for (let k = 0; k < 3; k++) {
@@ -53,7 +82,7 @@ class Grip {
       next[k] = L[k] + (K * (target[k] - p) - C * (p - p0) - L[k]) / (1 + W * (K + C))
       sq += next[k] ** 2
     }
-    const scale = sq ? Math.min(1, (2.2 * h * h) / Math.sqrt(sq)) : 1
+    const scale = sq ? Math.min(1, (this.limit * h * h) / Math.sqrt(sq)) : 1
     for (let k = 0; k < 3; k++) {
       const j = 3 * i + k,
         delta = next[k] * scale - L[k]
@@ -68,6 +97,13 @@ export class Manipulation extends SelfContact {
   support: Contact
   mode: Bench
   grip: Grip | null = null
+  right: Grip | null = null
+  generation = { Left: 0, Right: 0 }
+  workByHand = { Left: 0, Right: 0 }
+  stepWork = { Left: 0, Right: 0 }
+  getGrip(hand: Side) {
+    return hand === 'Left' ? this.grip : this.right
+  }
   force = 0
   work = 0
   totalWork = 0
@@ -85,22 +121,30 @@ export class Manipulation extends SelfContact {
     this.#spare = new Contact(r.n, mode === 'table' ? box : floor)
     this.support = new Contact(r.n, mode === 'table' ? box : floor)
   }
-  release() {
-    this.grip = null
-    this.force = 0
+  release(hand: Side = 'Left') {
+    if (hand === 'Right') this.right = null
+    else this.grip = null
+    this.force = Math.max(this.grip?.force ?? 0, this.right?.force ?? 0)
   }
-  grab(r: Rope, u: number) {
+  grab(r: Rope, u: number, hand: Side = 'Left') {
     if (!(u >= 0 && u <= r.n) || (!r.w[u] && Number.isInteger(u))) return false
-    this.grip = new Grip(r, u)
+    const other = hand === 'Left' ? this.right : this.grip
+    if (other && Math.abs(other.u - u) * r.l < r.mat.diameter * 0.5) return false
+    this.generation[hand]++
+    const g = new Grip(r, u, hand)
+    if (hand === 'Left') this.grip = g
+    else this.right = g
     return true
   }
-  move(p: XYZ) {
-    if (!this.grip || !p.every(Number.isFinite)) return
-    this.grip.goal = [...p]
+  move(p: XYZ, hand: Side = 'Left') {
+    const g = this.getGrip(hand)
+    if (!g || p.length !== 3 || !p.every((v) => Number.isFinite(v) && Math.abs(v) < 1e6)) return
+    g.goal = [...p]
   }
   anchor(r: Rope, i: number, fixed: boolean) {
     if (i !== 0 && i !== r.n) throw Error('End anchors only')
     if (this.grip?.u === i) this.release()
+    if (this.right?.u === i) this.release('Right')
     r.pin(i, fixed)
     this.solver.last = null
   }
@@ -130,10 +174,15 @@ export class Manipulation extends SelfContact {
       this.simultaneous,
       this.force,
       this.work,
-      ...(this.grip?.lambda ?? []),
+      ...(this.grip?.lambda ?? [0, 0, 0]),
+      ...(this.right?.lambda ?? [0, 0, 0]),
+      this.grip?.force ?? 0,
+      this.right?.force ?? 0,
+      this.stepWork.Left,
+      this.stepWork.Right,
     ]
     this.swapConstraints()
-    this.work = 0
+    this.work = this.stepWork.Left = this.stepWork.Right = 0
   }
   rollback() {
     const s = this.support
@@ -155,7 +204,17 @@ export class Manipulation extends SelfContact {
       this.force,
       this.work,
     ] = this.saved
-    if (this.grip) this.grip.lambda = this.saved.slice(-3) as XYZ
+    if (this.grip) {
+      this.grip.lambda = this.saved.slice(15, 18) as XYZ
+      this.grip.force = this.saved[21]
+    }
+    if (this.right) {
+      this.right.lambda = this.saved.slice(18, 21) as XYZ
+      this.right.force = this.saved[22]
+    }
+    for (const g of [this.grip, this.right]) if (g?.previous) g.work = g.previous.work
+    this.stepWork.Left = this.saved.at(-2)!
+    this.stepWork.Right = this.saved.at(-1)!
   }
   externalWork() {
     return this.work
@@ -164,7 +223,16 @@ export class Manipulation extends SelfContact {
   private surfaceD = 0
   private surfacePositive = 0
   beforeProjection(r: Rope, p: number) {
-    this.grip?.project(r, p)
+    // Keep the solve invariant under a change of hand labels.
+    const a = this.grip,
+      b = this.right
+    if (a && b && b.u < a.u) {
+      b.project(r, p)
+      a.project(r, p)
+    } else {
+      a?.project(r, p)
+      b?.project(r, p)
+    }
     this.surfaceD = this.support.D
     this.surfacePositive = this.support.positive
   }
@@ -181,14 +249,21 @@ export class Manipulation extends SelfContact {
   }
   finish(r: Rope) {
     super.finish(r)
-    const g = this.grip
-    if (g) {
+    this.force = 0
+    for (const hand of sides) {
+      const g = this.getGrip(hand)
+      if (!g) continue
       const p = at(r, g.u),
         old = at(r, g.u, r.old)
-      this.force = Math.hypot(...g.lambda) / r.h ** 2
-      for (let k = 0; k < 3; k++) this.work += (g.lambda[k] * (p[k] - old[k])) / r.h ** 2
-      if (this.load > 0 && this.support.load > 0) this.simultaneous++
+      g.force = Math.hypot(...g.lambda) / r.h ** 2
+      this.force = Math.max(this.force, g.force)
+      for (let k = 0; k < 3; k++) this.stepWork[hand] += (g.lambda[k] * (p[k] - old[k])) / r.h ** 2
+      // The attempt's running total includes each accepted subdivision once.
+      g.work = (g.previous?.work ?? 0) + this.stepWork[hand]
+      g.state = 'Holding'
     }
+    this.work = this.stepWork.Left + this.stepWork.Right
+    if ((this.grip || this.right) && this.load > 0 && this.support.load > 0) this.simultaneous++
     const { x, v, l } = r
     for (let j = 0; j < x.length; j += 3) {
       this.peakSpeed = Math.max(this.peakSpeed, Math.sqrt(v[j] ** 2 + v[j + 1] ** 2 + v[j + 2] ** 2))
@@ -218,14 +293,18 @@ export class Manipulation extends SelfContact {
     const s = this.support
     if (!(s.staticMu >= s.kineticMu && s.kineticMu >= 0 && Number.isFinite(s.staticMu)))
       throw Error('Invalid surface friction')
-    const target = this.grip?.target.slice() as XYZ
-    this.grip?.slew(r.h)
+    const held = [this.grip, this.right].filter((g): g is Grip => !!g)
+    const prior = held.map(({ previous, state }) => ({ previous, state }))
+    for (const g of held) g.slew(r.h)
     try {
       super.advance(r)
     } catch (error) {
-      if (this.grip) this.grip.target = target
+      held.forEach((g, i) => Object.assign(g, g.previous, prior[i]))
       throw error
     }
+    held.forEach((g) => {
+      this.workByHand[g.hand] += this.stepWork[g.hand]
+    })
     this.totalWork += this.work
   }
 }
@@ -257,12 +336,18 @@ function eye(s: number): XYZ {
   }
   return [-x, y, z]
 }
-export function bench(mode: Bench, n = 96, mat: Material = material) {
+export function bench(
+  mode: Bench,
+  n = 96,
+  mat: Material = mode === 'dual' ? sample('Flexible') : material,
+) {
   const r = new Rope(n, 'XPBD-block', mat),
     c = new Manipulation(r, mode)
   r.gravity = 9.81
   r.drag = 2
-  if (isSample(mode)) initialize(r, mode)
+  if (mode === 'dual') {
+    for (let i = 0; i <= n; i++) r.x.set([(i - n / 2) * r.l, mat.diameter / 2, 0], 3 * i)
+  } else if (isSample(mode)) initialize(r, mode)
   else if (mode === 'thread') {
     for (let i = 0; i <= n; i++) r.x.set(eye(i * r.l), i * 3)
     c.fixture = [6, 25, 40, 59].map((k) => (k * n) / 96)

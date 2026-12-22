@@ -55,8 +55,8 @@ function setup(lib, id) {
 // For u = (x_new - x_old)/h before drag,
 // ΔK = M(u-v)·u - ||u-v||_M²/2.
 // All position corrections are tested against the SAME final displacement.
-export function energy(lib, id, frequency = 1920) {
-  const { r, c } = setup(lib, id)
+export function energy(lib, id, frequency = 1920, trial) {
+  const { r, c } = trial?.scene ?? setup(lib, id)
   r.h = 1 / frequency
   const start = lib.metrics(r),
     sum = {},
@@ -138,6 +138,15 @@ export function energy(lib, id, frequency = 1920) {
       tangent += wt
       positiveTangent += Math.max(0, wt)
     }
+    function handWork(g) {
+      if (!g) return 0
+      let work = 0
+      for (let k = 0; k < 3; k++) {
+        const j = 3 * g.segment + k
+        work += (g.lambda[k] * ((1 - g.t) * dx[j] + g.t * dx[j + 3])) / h2
+      }
+      return work
+    }
     const grip = (c.work ?? 0) - work,
       delta = now.total - prior.total,
       damping = r.lost - drag
@@ -160,6 +169,7 @@ export function energy(lib, id, frequency = 1920) {
       delta,
       external,
       grip,
+      ...(trial ? { left: handWork(c.grip), right: handWork(c.right) } : {}),
       damping,
       inertia,
       length,
@@ -177,10 +187,12 @@ export function energy(lib, id, frequency = 1920) {
     })
   }
   let error
-  for (let i = 0; i < (id === 'E08' ? 5 : 0.1) * frequency; i++) {
+  for (let i = 0; i < (trial?.ticks ?? (id === 'E08' ? 5 : 0.1) * frequency); i++) {
+    trial?.apply(i)
     if (id === 'E08') r.force[288] = -lib.cycle(r.time)
     try {
       c.advance(r)
+      trial?.accepted?.(r, c)
     } catch (e) {
       error = String(e)
       break

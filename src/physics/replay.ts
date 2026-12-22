@@ -28,6 +28,15 @@ export function capture(r: Rope, c: SelfContact, id: string) {
           floor: hand.floorEnabled,
           staticMu: hand.support.staticMu,
           kineticMu: hand.support.kineticMu,
+          ...(hand.mode === 'dual' || hand.right
+            ? {
+                dual: {
+                  generation: { ...hand.generation },
+                  work: { ...hand.workByHand },
+                  hands: [hand.grip, hand.right].map((g) => (g ? structuredClone(g) : null)),
+                },
+              }
+            : {}),
           grip: hand.grip
             ? { u: hand.grip.u, target: hand.grip.target.slice(), goal: hand.grip.goal.slice() }
             : null,
@@ -53,7 +62,15 @@ export function restore(data: ReturnType<typeof capture>) {
     c.floorEnabled = b.floor
     c.support.staticMu = b.staticMu
     c.support.kineticMu = b.kineticMu
-    if (b.grip && c.grab(r, b.grip.u) && c.grip) {
+    if (b.dual) {
+      for (const hand of ['Left', 'Right'] as const) {
+        const g = b.dual.hands[hand === 'Left' ? 0 : 1]
+        if (g && c.grab(r, g.u, hand)) Object.assign(c.getGrip(hand)!, structuredClone(g))
+      }
+      c.generation = { ...b.dual.generation }
+      c.workByHand = { ...b.dual.work }
+      c.totalWork = c.workByHand.Left + c.workByHand.Right
+    } else if (b.grip && c.grab(r, b.grip.u) && c.grip) {
       for (let j = 0; j < 3; j++) {
         c.grip.target[j] = b.grip.target[j]
         c.grip.goal[j] = b.grip.goal[j]

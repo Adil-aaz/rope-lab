@@ -2,6 +2,7 @@
 import Solver from './solver.worker.ts?worker&inline'
 import {
   controls,
+  actions,
   checkpoint,
   type Job,
   type Reply,
@@ -36,7 +37,13 @@ export class Runner {
   restart = true
   lastGrip: Manipulation['grip'] = null
   lastInput = ''
-  pending: { input: Controls; seq: number; grip: Manipulation['grip']; sent: number } | null = null
+  pending: {
+    right: Manipulation['right']
+    input: Controls
+    seq: number
+    grip: Manipulation['grip']
+    sent: number
+  } | null = null
   stats = { batches: 0, ms: 0, roundtrip: 0 }
   inspect = new URLSearchParams(location.search).has('inspect')
   packets: number[][] = []
@@ -69,13 +76,17 @@ export class Runner {
       job.init = checkpoint(r, c, this.serial)
       this.restart = false
     }
-    this.pending = { input, seq, grip: c.grip, sent: performance.now() }
+    this.pending = { right: c.right, input, seq, grip: c.grip, sent: performance.now() }
     this.worker.postMessage(job)
   }
   record(tick: number, input: Controls) {
     const key = JSON.stringify(input)
     if (key !== this.lastInput) {
-      this.log?.events.push({ tick, input })
+      this.log?.events.push({
+        tick,
+        input,
+        ...(input.dual ? { actions: actions(this.log.events.at(-1)?.input, input) } : {}),
+      })
       this.lastInput = key
     }
   }
@@ -95,12 +106,11 @@ export class Runner {
     Object.assign(c.support, data.support)
     c.retries += data.rejections.length
     c.rejections.push(...data.rejections)
-    if (c.grip === p.grip) {
-      c.force = data.force
-      if (c.grip && data.grip) {
-        c.grip.target = data.grip.target
-        c.grip.lambda = data.grip.lambda
-      }
+    c.force = data.force
+    for (const key of ['grip', 'right'] as const) {
+      const live = c[key],
+        reply = data[key]
+      if (live && reply && live === p[key]) Object.assign(live, reply, { goal: live.goal })
     }
     if (this.inspect && this.packets.length < 20000) {
       const a = data.safety
@@ -122,6 +132,9 @@ export class Runner {
         a.min,
         a.excess,
         a.limit,
+        data.pairs,
+        data.surfaces,
+        data.extra,
       ])
     }
     return true

@@ -9,7 +9,15 @@ import { demo, load, type Trial } from './physics/experiments.ts'
 import type { Contact } from './physics/contact.ts'
 import { scenarios, sceneC, type SelfScene } from './physics/selfScenes.ts'
 import { SelfContact } from './physics/self.ts'
-import { bench, benches, Manipulation, type Bench } from './physics/manipulation.ts'
+import {
+  bench,
+  benches,
+  Manipulation,
+  at,
+  type Side,
+  type XYZ,
+  type Bench,
+} from './physics/manipulation.ts'
 import { capture } from './physics/replay.ts'
 import { pointer } from './pointer.ts'
 import { sample as materialFor, type Profile } from './physics/materials.ts'
@@ -28,6 +36,7 @@ const el = (s: string) => document.getElementById(s)!
 const input = (s: string) => el(s) as HTMLInputElement
 const view = viewer(el('view'))
 const labels: Record<Mode, [string, string]> = {
+  dual: ['Две руки', 'ЛКМ — взять и вести. Отпустите кнопку, чтобы удерживать.'],
   hanging: ['Свободное свисание', 'Конец A закреплён. Нижний конец свободен.'],
   loose: ['Свободная петля', 'Один свободный виток на плоскости. Оба конца подвижны.'],
   turns: ['Три витка', 'Витки одной верёвки опираются друг на друга под собственным весом.'],
@@ -78,7 +87,8 @@ const labels: Record<Mode, [string, string]> = {
   A3: ['Изгиб консоли', 'Показаны 18 см у зажима · нагрузка 0,25 мН · прогиб 4,86 мм'],
   A4: ['Освобождение', 'Правый конец отпущен · растяжение 2% · начальная энергия 28,8 мДж'],
 }
-let id: Mode = 'hands',
+const params = new URLSearchParams(location.search)
+let id: Mode = params.has('legacy') ? 'hands' : 'dual',
   method: Method = 'XPBD-block',
   n = 96,
   r = sceneC('loop', n).r
@@ -115,9 +125,24 @@ function play(on: boolean) {
   prev = performance.now()
 }
 let failedStep = false
+// Test harness supplies only the same grip commands as the pointer. No pose data.
+type TrialCommand = { tick: number; hand: Side; u?: number; goal?: XYZ; release?: boolean }
+let script: TrialCommand[] = [],
+  until = Infinity
+let acknowledgements: number[][] = []
+let pendingMove: { when: number; hand: Side; u: number; start: XYZ; tick: number }[] = []
 function reset() {
+  script = []
+  until = Infinity
+  acknowledgements = []
+  pendingMove = []
   failedStep = false
   hand.release()
+  const dual = id === 'dual'
+  hand.mode(dual)
+  document.body.classList.toggle('dual', dual)
+  el('duo').hidden = !dual
+  if (dual) input('floorOn').checked = true
   manual = null
   el('materialPanel').hidden = !(id === 'hands' || isSample(id))
   el('loading').hidden = !loaded(id)
@@ -131,11 +156,20 @@ function reset() {
     }
   }
   for (const key of ['anchors', 'handles']) el(key).hidden = !isBench(id)
+  if (dual) el('anchors').hidden = true
   el('grabHint').hidden = !isBench(id)
   el('legend').hidden = isBench(id)
   if (isTrial(id) || isSelf(id) || isBench(id)) {
     const trial = isBench(id)
-      ? bench(id, n, id === 'hands' || isSample(id) ? materialFor(profile) : undefined)
+      ? bench(
+          id,
+          n,
+          dual
+            ? materialFor('Flexible')
+            : id === 'hands' || isSample(id)
+              ? materialFor(profile)
+              : undefined,
+        )
       : isSelf(id)
         ? sceneC(id, n)
         : demo(id, n)
@@ -168,17 +202,19 @@ function reset() {
   el('title').textContent = labels[id][0]
   el('note').textContent = labels[id][1]
   el('code').textContent =
-    (isSample(id) || id === 'hands'
-      ? '03D · ' + profile
-      : isBench(id)
-        ? '02D'
-        : isSelf(id)
-          ? '02C'
-          : contact
-            ? '02B'
-            : id === 'sag'
-              ? '3D'
-              : id) +
+    (dual
+      ? '03E · Flexible'
+      : isSample(id) || id === 'hands'
+        ? '03D · ' + profile
+        : isBench(id)
+          ? '02D'
+          : isSelf(id)
+            ? '02C'
+            : contact
+              ? '02B'
+              : id === 'sag'
+                ? '3D'
+                : id) +
     '   /   ' +
     view.backend +
     (mid ? '   /   MIDPOINT' : '')
@@ -201,11 +237,35 @@ group('method', (s) => (method = s as Method))
 group('grid', (s) => (n = +s))
 // Dense coils can have more than a hundred normals. Keep the overlay
 // available, and remember independent choices in the two scene families.
-const normals = [input('normals').checked, false]
+const normals = [input('normals').checked, false, false]
+const visibility = [
+  { points: input('points').checked, pairs: input('showContacts').checked },
+  { points: false, pairs: false },
+]
+function showMarkers() {
+  const choice = visibility[Number(id === 'dual')]
+  input('points').checked = choice.points
+  input('showContacts').checked = choice.pairs
+  input('normals').checked = normals[id === 'dual' ? 2 : Number(isSample(id))]
+}
+showMarkers()
 el('scene').onchange = () => {
-  normals[Number(isSample(id))] = input('normals').checked
+  normals[id === 'dual' ? 2 : Number(isSample(id))] = input('normals').checked
+  visibility[Number(id === 'dual')] = {
+    points: input('points').checked,
+    pairs: input('showContacts').checked,
+  }
   id = input('scene').value as Mode
-  input('normals').checked = normals[Number(isSample(id))]
+  if (id === 'dual') {
+    n = 96
+    for (const btn of el('grid').querySelectorAll('button'))
+      btn.classList.toggle('on', btn.textContent === '96')
+    for (const name of ['rope', 'surface']) {
+      input(name + 'S').value = '0.40'
+      input(name + 'K').value = '0.30'
+    }
+  }
+  showMarkers()
   input('speed').value =
     id === 'A4' ? '.025' : isSelf(id) ? '.1' : id === 'sag' || isTrial(id) ? '.25' : '1'
   reset()
@@ -283,7 +343,31 @@ el('recording').onclick = () => {
   if (!runner.log) return
   const a = document.createElement('a')
   a.href = URL.createObjectURL(new Blob([JSON.stringify(runner.log)], { type: 'application/json' }))
-  a.download = 'rope-03d-input.json'
+  a.download = 'rope-03e-input.json'
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+}
+el('diagnose').onclick = () => {
+  if (!(contact instanceof Manipulation)) return
+  const a = document.createElement('a')
+  a.download = 'rope-03e-diagnostics.json'
+  a.href = URL.createObjectURL(
+    new Blob(
+      [
+        JSON.stringify({
+          recording: runner.log,
+          state: capture(r, contact, id),
+          metrics: metrics(r),
+          work: contact.workByHand,
+          rejections: contact.rejections,
+          worker: runner.stats,
+          depth: contact.maxDepth,
+          strain: contact.peakStrain,
+        }),
+      ],
+      { type: 'application/json' },
+    ),
+  )
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 }
@@ -310,7 +394,7 @@ el('rejectLog').onclick = () => {
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 }
-for (const b of el('cameraPanel').querySelectorAll('button')) b.onclick = () => view.preset(r, b.id)
+for (const b of el('cameraPanel').querySelectorAll('button')) b.onclick = () => hand.camera(b.id)
 el('damp').onchange = el('mid').onchange = reset
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) play(false)
@@ -367,7 +451,12 @@ function display() {
     lead = row('Баланс с учётом потерь', fmt((100 * (q.total - initial + r.lost)) / initial, 5) + ' %')
   el('readings').innerHTML =
     contact instanceof Manipulation
-      ? row('Усилие захвата', fmt(contact.force) + ' Н') +
+      ? (id === 'dual'
+          ? row(
+              'Усилие L · R',
+              fmt(contact.grip?.force ?? 0, 2) + ' · ' + fmt(contact.right?.force ?? 0, 2) + ' Н',
+            )
+          : row('Усилие захвата', fmt(contact.force) + ' Н')) +
         row('Опора · покой / скольж.', contact.support.stuck + ' / ' + contact.support.sliding) +
         row('Самоконтакт · пары', String(contact.count)) +
         (isSample(id)
@@ -421,17 +510,56 @@ let then = performance.now(),
   steps = 0
 function pump() {
   if (!running || !(contact instanceof Manipulation) || runner.pending) return
-  const count = Math.min(96, Math.floor(elapsed / dt))
+  if (r.ticks >= until) return
+  while (script[0]?.tick === r.ticks) {
+    const cmd = script.shift()!
+    const when = performance.now()
+    if (cmd.release) contact.release(cmd.hand)
+    if (cmd.u !== undefined && !contact.grab(r, cmd.u, cmd.hand)) throw Error('Rejected test input')
+    if (cmd.goal) {
+      if (!contact.getGrip(cmd.hand)) throw Error('No such test grip')
+      contact.move(cmd.goal, cmd.hand)
+    }
+    const u = contact.getGrip(cmd.hand)?.u ?? -1
+    pendingMove.push({ when, hand: cmd.hand, u, start: u < 0 ? [0, 0, 0] : at(r, u), tick: r.ticks })
+  }
+  const count = Math.min(
+    96,
+    until - r.ticks,
+    (script[0]?.tick ?? Infinity) - r.ticks,
+    Math.floor(elapsed / dt),
+  )
   if (count > 0) runner.send(r, contact, manual, count)
 }
 runner.worker.onmessage = ({ data }: MessageEvent<Reply>) => {
   if (!(contact instanceof Manipulation)) return
-  if (runner.pending?.seq === data.seq && runner.pending.grip !== contact.grip) {
+  if (
+    runner.pending?.seq === data.seq &&
+    (runner.pending.grip !== contact.grip || runner.pending.right !== contact.right)
+  ) {
     runner.cancel()
     pump()
     return
   }
   if (!runner.commit(r, contact, data)) return
+  if (pendingMove.length) {
+    const now = performance.now()
+    pendingMove = pendingMove.filter((m) => {
+      const row = acknowledgements.find(
+        (a) => a[0] === m.when && a[1] === m.tick && a[2] === Number(m.hand === 'Right'),
+      ) ?? [m.when, m.tick, Number(m.hand === 'Right'), now - m.when, -1]
+      if (row.length === 5) {
+        row.push(m.u)
+        acknowledgements.push(row)
+      }
+      if (m.u < 0) return false
+      if (at(r, m.u).some((x, i) => x !== m.start[i])) {
+        row[4] = now - m.when
+        return false
+      }
+      return r.ticks - m.tick < 192
+    })
+  }
   const done = r.ticks - data.start
   steps += done
   elapsed = Math.max(0, elapsed - done * dt)
@@ -468,6 +596,7 @@ function frame(t: number) {
   prev = t
   const drawStart = runner.inspect ? performance.now() : 0
   if (frames % 3 === 0 || !running) display()
+  hand.navigate()
   view.draw(r, input('points').checked, contact, input('showContacts').checked, input('normals').checked)
   hand.draw()
   if (runner.inspect) runner.drawMs += performance.now() - drawStart
@@ -484,14 +613,28 @@ function frame(t: number) {
   }
   requestAnimationFrame(frame)
 }
-// Opt-in, read-only snapshots for production browser regressions.
+// Diagnostics are opt-in. The separate test flag also enables scheduled inputs.
 if (new URLSearchParams(location.search).has('inspect')) {
+  if (params.has('test')) {
+    Object.defineProperty(window, 'ropeQueue', {
+      value: (commands: TrialCommand[], end: number) => {
+        reset()
+        script = structuredClone(commands)
+        until = end
+        prev = performance.now()
+      },
+    })
+    Object.defineProperty(window, 'ropeAck', { value: () => structuredClone(acknowledgements) })
+  }
+  Object.defineProperty(window, 'ropeLog', { value: () => structuredClone(runner.log) })
   Object.defineProperty(window, 'ropeReplay', { value: replayInWorker })
   Object.defineProperty(window, 'ropePackets', { value: () => runner.packets.map((a) => a.slice()) })
   Object.defineProperty(window, 'ropeTiming', {
     value: () => ({
       ticks: r.ticks,
       events: runner.log?.events.length,
+      side: hand.chosen,
+      dragging: hand.moving,
       endPoint: [r.x[3 * r.n], r.x[3 * r.n + 1], r.x[3 * r.n + 2]],
       drawMs: runner.drawMs,
       maxDebt: runner.maxDebt,
@@ -527,5 +670,6 @@ if (new URLSearchParams(location.search).has('inspect')) {
   })
 }
 input('speed').value = '1'
+input('scene').value = id
 reset()
 requestAnimationFrame(frame)

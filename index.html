@@ -88,7 +88,7 @@
         </div>
       </div>
       <div class="live"><b></b><span id="status">Расчёт</span></div>
-      <div class="tag">03D</div>
+      <div class="tag">03E</div>
     </header>
     <main>
       <section class="viewport">
@@ -97,6 +97,7 @@
           <span id="endA">A</span><span id="endB">B</span> <span id="selected" hidden></span
           ><span id="aim" hidden></span>
         </div>
+        <div id="markersLR" hidden></div>
         <div class="overlay">
           <div class="eyebrow" id="code">3D / ОБЗОР</div>
           <h1 id="title"></h1>
@@ -108,6 +109,7 @@
           ><span><b>Alt + ЛКМ</b> к точке</span>
           <span id="grabHint"><b>Захват + колесо</b> глубина</span>
         </div>
+        <div id="dualHint"><b>ПКМ</b> обзор　 <b>Колесо</b> глубина при захвате　 <b>Shift</b> точнее</div>
         <div class="legend" id="legend">
           <span><i></i>Ось</span><span><i></i>Растяжение</span><span id="contactLegend"><i></i>Контакт</span
           ><span><i></i>Частицы</span>
@@ -132,6 +134,7 @@
       <aside>
         <div class="eyebrow">Параметры опыта</div>
         <select aria-label="Сценарий" id="scene">
+          <option value="dual">Free Rope — Dual Grip</option>
           <optgroup label="03C · Материал и витки">
             <option value="hands">Свободная верёвка</option>
             <option value="hanging">Свободное свисание</option>
@@ -161,6 +164,12 @@
           <option value="A3">A3 · Консоль</option>
           <option value="A4">A4 · Освобождение</option>
         </select>
+        <div id="duo" hidden>
+          <div class="hands"><button id="chooseLeft"><b>Q</b> Левая <small></small></button><button id="chooseRight"><b>E</b> Правая <small></small></button></div>
+          <div id="lift"></div>
+          <div class="keys"><span>Сменить руку</span><kbd>Tab</kbd><span>Отпустить руку / обе</span><kbd>R / Esc</kbd><span>Ракурсы · фокус</span><kbd>1–4 · F</kbd><span>Проекция · домой</span><kbd>O · Home</kbd><span>Сдвиг камеры</span><kbd>Space + WASD</kbd></div>
+          <button id="diagnose">Диагностика ↓</button>
+        </div>
         <div id="materialPanel" hidden>
           <div class="row">Материал <small id="constants"></small></div>
           <div id="profile" class="switch" role="group" aria-label="Профиль материала">

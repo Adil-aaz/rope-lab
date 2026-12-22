@@ -202,7 +202,7 @@ export function viewer(host: HTMLElement) {
               : new THREE.Vector3(id === 'cross' ? 3 : 1.3, 1.8, 3.8),
         )
     }
-    if (id === 'hands' || id === 'thread' || id === 'table') {
+    if (id === 'dual' || id === 'hands' || id === 'thread' || id === 'table') {
       const loop = id === 'thread',
         table = id === 'table'
       height = loop ? 0.8 : table ? 1.32 : 1.36
@@ -233,7 +233,7 @@ export function viewer(host: HTMLElement) {
     markers.material.depthTest = !self
     markers.renderOrder = self ? 4 : 0
     nodes.material.depthTest = true
-    shade.visible = id === 'hands' || id === 'thread' || id === 'floor'
+    shade.visible = id === 'dual' || id === 'hands' || id === 'thread' || id === 'floor'
     rig.home(center, camera.position.clone().sub(center), height)
     orient(camera)
     panel.dataset.angle = 'home'
@@ -314,7 +314,11 @@ export function viewer(host: HTMLElement) {
       }
     positions.needsUpdate = true
     shade.visible =
-      (isSample(sceneId) || sceneId === 'hands' || sceneId === 'thread' || sceneId === 'floor') &&
+      (isSample(sceneId) ||
+        sceneId === 'dual' ||
+        sceneId === 'hands' ||
+        sceneId === 'thread' ||
+        sceneId === 'floor') &&
       !!contact &&
       'floorEnabled' in contact &&
       !!contact.floorEnabled

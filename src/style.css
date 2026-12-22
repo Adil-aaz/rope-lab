@@ -1,10 +1,189 @@
 * {
   box-sizing: border-box;
 }
+#dualHint,
+body.dual #hint {
+  display: none;
+}
+.dual #dualHint {
+  display: block;
+  position: absolute;
+  bottom: 94px;
+  width: 100%;
+  text-align: center;
+  font-size: 13px;
+  color: #bad2e1;
+  pointer-events: none;
+}
+#dualHint b {
+  color: #ecf8ff;
+}
+#markersLR {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 3;
+}
+.Left,
+#chooseLeft {
+  --tone: #67b5ff;
+}
+.Right,
+#chooseRight {
+  --tone: #55e999;
+}
+.marker > * {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.marker b,
+.marker em,
+.marker u {
+  border-radius: 50%;
+  border: 2px solid var(--tone);
+  width: 25px;
+  height: 25px;
+  margin: -12px;
+  box-shadow: 0 0 0 2px #08141e95;
+}
+.marker.active b {
+  box-shadow: 0 0 0 3px white;
+  width: 30px;
+  height: 30px;
+  margin: -15px;
+}
+.marker b {
+  font-size: 13px;
+  line-height: 19px;
+  text-align: center;
+  padding-top: 1px;
+  color: var(--tone);
+  text-shadow: 1px 1px 3px black;
+}
+.marker b::before {
+  content: '';
+  display: block;
+  height: 27px;
+  margin-top: -26px;
+}
+.marker i {
+  height: 1px;
+  background: var(--tone);
+  transform-origin: 0 0;
+}
+.marker em {
+  width: 17px;
+  height: 17px;
+  margin: -8px;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  background:
+    linear-gradient(var(--tone), var(--tone)) center/2px 100% no-repeat,
+    linear-gradient(var(--tone), var(--tone)) center/100% 2px no-repeat;
+}
+.marker u {
+  width: 8px;
+  height: 8px;
+  margin: -4px;
+  background: var(--tone);
+}
+.hands {
+  display: flex;
+  gap: 8px;
+  margin: 17px 0 9px;
+}
+.hands button {
+  flex: 1;
+  text-align: left;
+  padding: 11px 10px;
+  color: var(--tone);
+  background: #142633;
+  border: 1px solid #334655;
+  border-radius: 10px;
+}
+.hands button[aria-pressed='true'] {
+  border-color: var(--tone);
+  background: color-mix(in srgb, var(--tone) 13%, #112230);
+}
+.hands b,
+kbd {
+  font: 600 12px monospace;
+  color: #e9f5ff;
+  padding: 2px 5px;
+  border: 1px solid #415668;
+  border-radius: 5px;
+}
+.hands small {
+  display: block;
+  color: #c5d7e4;
+  margin-top: 8px;
+}
+#lift {
+  font-size: 13px;
+  color: #bad3e4;
+}
+.keys {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #ccdeeb;
+  margin: 13px 0;
+}
+.keys kbd {
+  justify-self: end;
+}
+#diagnose {
+  background: transparent;
+  color: #65e6d4;
+  font-size: 13px;
+  padding: 4px 0;
+}
+.dual #contactOptions,
+.dual #grid,
+.dual .row:has(+ #grid) {
+  display: none;
+}
+.dual #handles span[id^='end'] {
+  opacity: 0.75;
+  font-size: 11px;
+  transform-origin: center;
+}
+.marker b {
+  color: transparent;
+  text-shadow: none;
+}
+.marker b::before {
+  content: attr(data-letter);
+  margin: -30px auto 0;
+  background: var(--tone);
+  color: #071b26;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+}
+.hands button {
+  display: block;
+  text-align: left;
+}
+.hands small {
+  font-size: 12px;
+}
+.dual #dualHint {
+  color: #d8e9f7;
+}
+.dual #view canvas {
+  touch-action: none;
+}
 [hidden] {
   display: none !important;
 }
-#recording, #rejectLog {
+#recording,
+#rejectLog {
   float: right;
   letter-spacing: 0;
   padding: 0;
@@ -36,7 +215,8 @@
   justify-content: space-between;
 }
 .muRow label,
-#recording, #rejectLog {
+#recording,
+#rejectLog {
   color: var(--green);
   font-size: 12px;
 }

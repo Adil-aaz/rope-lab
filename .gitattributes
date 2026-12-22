@@ -1,3 +1,4 @@
 # Preserve the checksum of the standalone distribution on checkout.
 artifacts/Rope-Lab-03D-FIX.html -text -diff linguist-generated=true
+artifacts/Rope-Lab-03E.html -text -diff linguist-generated=true
 tools/fix/plane.wasm binary

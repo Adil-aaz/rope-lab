@@ -1,12 +1,20 @@
 import { command, loaded } from './bundle.ts'
 import type { Rope } from './model.ts'
-import { Manipulation, type XYZ } from './manipulation.ts'
+import { Manipulation, sides, type Side, type XYZ } from './manipulation.ts'
 import { capture, restore } from './replay.ts'
 import { metrics } from './metrics.ts'
 
 export function controls(r: Rope, c: Manipulation, manual: number | null, serial: number) {
   const g = c.grip
   return {
+    ...(c.mode === 'dual' || c.right
+      ? {
+          dual: {
+            generation: { ...c.generation },
+            right: c.right ? { u: c.right.u, goal: [...c.right.goal] as XYZ } : null,
+          },
+        }
+      : {}),
     manual,
     serial,
     pins: [!r.w[0], !r.w[r.n]],
@@ -16,9 +24,35 @@ export function controls(r: Rope, c: Manipulation, manual: number | null, serial
   }
 }
 export type Controls = ReturnType<typeof controls>
+export type Action = {
+  hand: Side | 'Both'
+  type: 'Grab' | 'Move' | 'Release' | 'Reset'
+  u?: number
+  goal?: XYZ
+}
+export function actions(prev: Controls | undefined, input: Controls) {
+  const out: Action[] = []
+  if (!input.dual) return out
+  if (!prev) out.push({ hand: 'Both', type: 'Reset' })
+  if (prev?.grip && prev.dual?.right && !input.grip && !input.dual.right)
+    return [{ hand: 'Both', type: 'Release' } as Action]
+  for (const hand of sides) {
+    const old = hand === 'Left' ? prev?.grip : prev?.dual?.right
+    const next = hand === 'Left' ? input.grip : input.dual.right
+    if (!next) {
+      if (old) out.push({ hand, type: 'Release' })
+      continue
+    }
+    const fresh = !old || prev?.dual?.generation[hand] !== input.dual.generation[hand]
+    if (fresh) out.push({ hand, type: 'Grab', u: next.u })
+    if (fresh || next.goal.some((v, i) => v !== old.goal[i]))
+      out.push({ hand, type: 'Move', goal: next.goal })
+  }
+  return out
+}
 export type Recording = {
   initial: ReturnType<typeof capture>
-  events: { tick: number; input: Controls }[]
+  events: { tick: number; input: Controls; actions?: Action[] }[]
   end: number
 }
 export function nextForce(r: Rope, id: string, manual: number | null) {
@@ -61,6 +95,25 @@ export class Session {
     for (const [k, i] of [0, r.n].entries()) if (input.pins[k] !== !r.w[i]) c.anchor(r, i, input.pins[k])
     ;[c.staticMu, c.kineticMu, c.support.staticMu, c.support.kineticMu] = input.mu
     c.floorEnabled = input.floor
+    if (input.dual) {
+      const { generation, right } = input.dual
+      // Drop stale constraints before assigning either new contact.
+      for (const hand of sides) {
+        const desired = hand === 'Left' ? input.grip : right
+        if (!desired || c.generation[hand] !== generation[hand] || c.getGrip(hand)?.u !== desired.u)
+          c.release(hand)
+      }
+      for (const hand of sides) {
+        const desired = hand === 'Left' ? input.grip : right
+        if (desired) {
+          if (!c.getGrip(hand) && !c.grab(r, desired.u, hand)) throw Error('Conflicting recorded grips')
+          c.move(desired.goal, hand)
+        }
+        c.generation[hand] = generation[hand]
+      }
+      this.serial = input.serial
+      return
+    }
     const g = input.grip
     if (!g) c.release()
     else {
@@ -81,6 +134,9 @@ export class Session {
       start = r.ticks,
       t = performance.now(),
       samples: number[][] = []
+    const startExtra = c.refinements
+    let pairs = 0,
+      surfaces = 0
     let error = '',
       acceptedSubsteps = 0
     try {
@@ -88,6 +144,8 @@ export class Session {
       for (let i = 0; i < count; i++) {
         this.step(input.manual)
         acceptedSubsteps += c.substeps
+        pairs += c.count
+        surfaces += c.support.count
         if (!(r.ticks % 8)) {
           const q = metrics(r)
           samples.push([q.kinetic, q.axial, q.bending, q.total])
@@ -101,6 +159,9 @@ export class Session {
     return {
       start,
       acceptedSubsteps,
+      pairs,
+      surfaces,
+      extra: c.refinements - startExtra,
       safety: {
         travel: c.maxTravel,
         bound: c.bound,
@@ -124,9 +185,11 @@ export class Session {
         peakSpeed: c.peakSpeed,
         maxDepth: c.maxDepth,
         totalWork: c.totalWork,
+        workByHand: c.workByHand,
         substeps: c.substeps,
       },
       grip: c.grip,
+      right: c.right,
       force: c.force,
       rejections: c.rejections.splice(0),
       support: { count: s.count, load: s.load, stuck: s.stuck, sliding: s.sliding, D: s.D },
