@@ -2,6 +2,11 @@
 <html lang="ru">
   <head>
     <meta charset="utf-8" />
+    <script>
+      if (location.hostname === 'adil-aaz.github.io' && /^\/rope-lab\/(index\.html)?$/.test(location.pathname)) {
+        location.replace('./artifacts/Rope-04B.html' + location.search + location.hash)
+      }
+    </script>
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>ROPE — The Art of Tying</title>
     <link rel="stylesheet" href="/src/style.css" />
