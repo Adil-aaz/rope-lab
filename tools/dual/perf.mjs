@@ -6,7 +6,8 @@ import { pathToFileURL } from 'node:url'
 import { cpus, totalmem, release } from 'node:os'
 import { execFileSync } from 'node:child_process'
 const long = process.argv.includes('--long')
-const file = 'results/perf-' + (long ? 'long-' : '') + '03e.json'
+const paired = process.argv.includes('--paired')
+const file = 'results/perf-' + (long ? 'long-' : paired ? 'paired-' : '') + '03e.json'
 const power = () =>
   JSON.parse(
     execFileSync(
@@ -51,7 +52,10 @@ const sum = (a) => a.reduce((x, y) => x + y, 0)
 async function run(id, warm = false) {
   const scene = id === 1 ? 'hands' : id === 9 ? 'tension' : 'dual'
   if ((await page.inputValue('#scene')) !== scene) await page.selectOption('#scene', scene)
-  const { commands, end } = scenario(id)
+  const plan = scenario(paired ? 3 : id)
+  // Counterfactual to P03 on the same straight rope, with identical Right commands.
+  const commands = id === 10 ? plan.commands.filter((c) => c.hand === 'Right') : plan.commands
+  const end = plan.end
   const data = await page.evaluate(
     async ({ commands, end, id, warm }) => {
       const frame = () => new Promise((r) => requestAnimationFrame(r))
@@ -162,7 +166,7 @@ async function run(id, warm = false) {
 }
 try {
   await page.goto(pathToFileURL('dist/Rope-Lab-03E.html').href + '?inspect&test')
-  const ids = long ? [8] : [1, 2, 3, 4, 5, 6, 7, 9]
+  const ids = long ? [8] : paired ? [10, 11] : [1, 2, 3, 4, 5, 6, 7, 9]
   for (const id of ids) await run(id, true)
   for (let j = 0; j < 5; j++) for (const id of j % 2 ? [...ids].reverse() : ids) await run(id)
 } finally {
