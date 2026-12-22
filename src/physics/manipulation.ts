@@ -43,7 +43,7 @@ export class Grip {
   target: XYZ
   lambda: XYZ = [0, 0, 0]
   constructor(r: Rope, u: number, hand: Side = 'Left') {
-    this.stiffness=r.mat.gripK??this.stiffness
+    this.stiffness = r.mat.gripK ?? this.stiffness
     this.hand = hand
     this.segment = Math.min(Math.floor(u), r.n - 1)
     this.t = u - this.segment

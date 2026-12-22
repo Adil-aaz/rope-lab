@@ -229,6 +229,8 @@ try {
   await p.keyboard.press('F8')
   await wait(380)
   result.debug = await p.innerText('#audioDebug')
+  result.materialLabel = await p.innerText('#materialSummary')
+  check('mass in lab', result.materialLabel.includes('175,68'))
   await p.screenshot({ path: 'artifacts/04B/developer.png' })
   check('developer', result.debug.includes('running') && (await p.isVisible('#audioDebug')))
   await p.keyboard.press('F8')

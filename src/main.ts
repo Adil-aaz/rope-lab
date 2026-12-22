@@ -191,6 +191,11 @@ function reset() {
     r = create(id, n, method)
     contact = null
   }
+  el('materialSummary').textContent = [
+    r.mat.revision === 401 ? '04B · Полиэстер' : dual ? '04A · Flexible' : 'Синтетический профиль',
+    r.mat.length.toLocaleString('ru-RU') + ' м',
+    (1000 * r.mat.mass).toLocaleString('ru-RU') + ' г',
+  ].join(' / ')
   runner.reset(r, contact instanceof Manipulation ? contact : null)
   el('recording').hidden = !(contact instanceof Manipulation)
   el('rejectLog').hidden = !(dual && !params.has('legacy'))
@@ -213,21 +218,21 @@ function reset() {
   el('title').textContent = labels[id][0]
   el('note').textContent = labels[id][1]
   el('code').textContent =
-    (dual
-      ? game.classic
+    (r.mat.revision === 401
+      ? '04B · PES'
+      : dual
         ? '04A · Flexible'
-        : '04B · PES'
-      : isSample(id) || id === 'hands'
-        ? '03D · ' + profile
-        : isBench(id)
-          ? '02D'
-          : isSelf(id)
-            ? '02C'
-            : contact
-              ? '02B'
-              : id === 'sag'
-                ? '3D'
-                : id) +
+        : isSample(id) || id === 'hands'
+          ? '03D · ' + profile
+          : isBench(id)
+            ? '02D'
+            : isSelf(id)
+              ? '02C'
+              : contact
+                ? '02B'
+                : id === 'sag'
+                  ? '3D'
+                  : id) +
     '   /   ' +
     view.backend +
     (mid ? '   /   MIDPOINT' : '')
@@ -356,14 +361,14 @@ el('recording').onclick = () => {
   if (!runner.log) return
   const a = document.createElement('a')
   a.href = URL.createObjectURL(new Blob([JSON.stringify(runner.log)], { type: 'application/json' }))
-  a.download = 'rope-04a-input.json'
+  a.download = 'rope-04b-input.json'
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 }
 el('diagnose').onclick = () => {
   if (!(contact instanceof Manipulation)) return
   const a = document.createElement('a')
-  a.download = 'rope-04a-diagnostics.json'
+  a.download = 'rope-04b-diagnostics.json'
   a.href = URL.createObjectURL(
     new Blob(
       [
@@ -403,7 +408,7 @@ el('rejectLog').onclick = () => {
       type: 'application/json',
     }),
   )
-  a.download = 'rope-04a-rejections.json'
+  a.download = 'rope-04b-rejections.json'
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 }

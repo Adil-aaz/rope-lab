@@ -7,7 +7,11 @@ export const material = Object.freeze({
   EI: 0.0001,
   diameter: 0.012,
 }) // SI. Synthetic test profile, not measured nylon.
-export type Material = { [K in keyof typeof material]: number } & {revision?:number; gripK?:number; refineTicks?:number}
+export type Material = { [K in keyof typeof material]: number } & {
+  revision?: number
+  gripK?: number
+  refineTicks?: number
+}
 export const dt = 1 / 1920,
   passes = 4
 export const grids = [96, 192, 384] as const
