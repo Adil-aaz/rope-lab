@@ -1,13 +1,15 @@
 import { revision, base } from './revision03d.mjs'
 import { knot, pull, stats } from './replay03b.mjs'
 import { createHash } from 'node:crypto'
-import { writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { cpus } from 'node:os'
 import assert from 'node:assert/strict'
 import * as now from '../src/physics/manipulation.ts'
 import { cycle } from '../src/physics/bundle.ts'
 import { sample } from '../src/physics/materials.ts'
-const libs = { C: await revision('base'), D: now }
+const fix = process.argv.includes('--fix')
+const archive = fix ? JSON.parse(readFileSync('results/perf-03d.json')).rows : []
+const libs = { C: fix ? null : await revision('base'), D: now }
 function run(version, id, n, count) {
   const lib = libs[version],
     obj = id === 'T07' ? knot(lib, n) : lib.bench('tension', n, sample('Flexible'))
@@ -74,13 +76,19 @@ function run(version, id, n, count) {
       Number.isFinite(c.peakStrain),
   }
 }
-const report = { base, cpu: cpus()[0].model, node: process.version, rows: [] }
+const report = {
+  base: fix ? '116f20822a4080e9ebd65071d01eaec4b1bd3b46' : base,
+  cpu: cpus()[0].model,
+  node: process.version,
+  rows: [],
+}
 const repeat = process.argv.includes('--repeat96')
 for (const n of repeat ? [96] : [96, 192, 384])
   for (const id of ['T07', 'M06']) {
-    if (n === 96) for (const v of 'CD') run(v, id, n, 36)
-    let ref
-    for (const v of n === 96 ? 'CDDC' : 'CD') {
+    if (!fix && n === 96) for (const v of 'CD') run(v, id, n, 36)
+    let ref = archive.find((x) => x.n === n && x.id === id && x.version === 'D')
+    if (fix) assert.ok(ref)
+    for (const v of fix ? 'D' : n === 96 ? 'CDDC' : 'CD') {
       const q = run(v, id, n, id === 'T07' ? 360 : 240)
       ref ??= q
       q.match =
@@ -92,7 +100,7 @@ for (const n of repeat ? [96] : [96, 192, 384])
       report.rows.push(q)
       console.log(n, id, v, q.ms, q.safe, q.match)
       writeFileSync(
-        repeat ? 'results/repeat96-03d.json' : 'results/perf-03d.json',
+        fix ? 'results/hash-fix.json' : repeat ? 'results/repeat96-03d.json' : 'results/perf-03d.json',
         JSON.stringify(report, null, 2) + '\n',
       )
       assert.ok(q.safe && q.match)

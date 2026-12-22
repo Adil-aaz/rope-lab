@@ -13,7 +13,7 @@ try {
   page.on('console', (e) => {
     if (e.type() === 'error') errors.push(e.text())
   })
-  await page.goto(pathToFileURL(resolve('dist/Rope-Lab-03D.html')).href)
+  await page.goto(pathToFileURL(resolve('dist/Rope-Lab-03D-FIX.html')).href)
   await page.waitForSelector('#time[data-ticks]', { timeout: 5000 })
   const ticks = async () => Number(await page.locator('#time').getAttribute('data-ticks'))
   for (const scene of ['wrap', 'floor', 'box']) {

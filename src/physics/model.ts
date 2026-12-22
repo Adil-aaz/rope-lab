@@ -1,3 +1,4 @@
+import { bendAngle } from './angle.ts'
 export type Method = 'PBD' | 'XPBD' | 'XPBD-block'
 export const material = Object.freeze({
   length: 1.44,
@@ -175,7 +176,7 @@ function angles(r: Rope, dir: number) {
       Z = ax * by - ay * bx
     const len = Math.sqrt(X * X + Y * Y + Z * Z),
       dot = ax * bx + ay * by + az * bz
-    let theta = Math.atan2(len, dot)
+    let theta = bendAngle(len, dot)
     if (len === 0) {
       if (dot <= 0) throw Error('Degenerate angle')
       if (s[i] === 0 && !block) continue

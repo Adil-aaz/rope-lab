@@ -108,21 +108,12 @@ export class Contact {
       rad = mat.diameter * 0.5
     if (!pass) this.clear()
     if (!this.floorEnabled && s.kind === 'floor') return
-    if (pass && s.kind === 'floor' && !s.Q) this.active.length = 0
+    if (s.kind === 'floor' && !s.Q) return this.plane(r, rad, pass === passes - 1)
     const { nodes, inside } = this.queries
     for (let i = 0; i <= n; i++) {
       const j = i * 3,
         a = nodes[i]
-      if (pass && s.kind === 'floor' && !s.Q && this.rows[i].lambda) {
-        // Recompute the unilateral plane multiplier, allowing unloading.
-        x[j + 1] -= r.w[i] * this.rows[i].lambda
-        this.budgets[j + 1] = this.rows[i].lambda = 0
-      }
-      // For the horizontal plane the signed distance is exactly y.
-      if (s.kind === 'floor' && !s.Q) {
-        if (x[j + 1] >= rad - 1e-14) continue
-        a.set(x[j + 1], 0, 1, 0)
-      } else point(s, x[j], x[j + 1], x[j + 2], a)
+      point(s, x[j], x[j + 1], x[j + 2], a)
       if (a.d < rad - 1e-14) this.push(r, i, a, this.rows[i], rad - a.d)
     }
     if (s.kind !== 'floor') {
@@ -134,7 +125,29 @@ export class Contact {
     }
     this.friction(r, pass === passes - 1)
   }
-  friction(r: Rope, final: boolean) {
+  // Each horizontal support has one scalar multiplier, no shared endpoints.
+  // Remove its previous correction before reprojecting, including unloading.
+  plane(r: Rope, rad: number, final: boolean) {
+    const { x, w, n } = r,
+      { budgets: B, rows, active } = this
+    active.length = 0
+    for (let i = 0, j = 1; i <= n; i++, j += 3) {
+      if (B[j]) {
+        x[j] -= w[i] * B[j]
+        B[j] = rows[i].lambda = 0
+      }
+      if (x[j] >= rad - 1e-14) continue
+      if (!w[i]) throw Error('Fixed support penetrates obstacle')
+      const f = rows[i]
+      f.set(x[j], 0, 1, 0)
+      f.first = i
+      B[j] = f.lambda = (rad - x[j]) / w[i]
+      x[j] += w[i] * B[j]
+      active.push(f)
+    }
+    this.friction(r, final, true)
+  }
+  friction(r: Rope, final: boolean, plane = false) {
     const { x, old, w, h } = r
     const { budgets: B, tangents: T } = this
     if (final) {
@@ -147,7 +160,7 @@ export class Contact {
     if (this.staticMu === 0) return
     for (let i = 0; i <= r.n; i++) {
       const j = 3 * i
-      if (!B[j] && !B[j + 1] && !B[j + 2] && !T[j] && !T[j + 1] && !T[j + 2]) continue
+      if (!B[j + 1] && (plane || (!B[j] && !B[j + 2])) && !T[j] && !T[j + 1] && !T[j + 2]) continue
       const W = w[i],
         L = Math.sqrt(B[j] ** 2 + B[j + 1] ** 2 + B[j + 2] ** 2)
       if (!L || !W) {

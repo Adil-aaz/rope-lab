@@ -38,11 +38,11 @@ async function verify(id) {
   }
   console.log(result)
   assert.equal(result.worker.status, 'PASS')
-  writeFileSync('results/input-' + id + '-03d.json', JSON.stringify(log) + '\n')
+  writeFileSync('results/input-' + id + '-fix.json', JSON.stringify(log) + '\n')
   return result
 }
 try {
-  await page.goto(pathToFileURL('dist/Rope-Lab-03D.html').href + '?inspect')
+  await page.goto(pathToFileURL('dist/Rope-Lab-03D-FIX.html').href + '?inspect')
   await ticks(350)
   await page.evaluate(() =>
     window.addEventListener('pointerdown', (e) => (window.pid = e.pointerId), {
@@ -175,7 +175,7 @@ try {
     P3free: free.rate >= 0.95 ? 'PASS' : 'FAIL',
     P3load: m06.rate >= 0.8 ? 'PASS' : 'FAIL',
   }
-  writeFileSync('results/browser-03d.json', JSON.stringify(report, null, 2) + '\n')
+  writeFileSync('results/browser-fix.json', JSON.stringify(report, null, 2) + '\n')
 } finally {
   await browser.close()
 }

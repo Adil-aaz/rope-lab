@@ -81,11 +81,13 @@ export class Session {
       start = r.ticks,
       t = performance.now(),
       samples: number[][] = []
-    let error = ''
+    let error = '',
+      acceptedSubsteps = 0
     try {
       this.apply(input)
       for (let i = 0; i < count; i++) {
         this.step(input.manual)
+        acceptedSubsteps += c.substeps
         if (!(r.ticks % 8)) {
           const q = metrics(r)
           samples.push([q.kinetic, q.axial, q.bending, q.total])
@@ -98,6 +100,14 @@ export class Session {
     const s = c.support
     return {
       start,
+      acceptedSubsteps,
+      safety: {
+        travel: c.maxTravel,
+        bound: c.bound,
+        min: c.minLength,
+        excess: c.maxExcess,
+        limit: 0.0005 * c.scale,
+      },
       error,
       samples,
       ms: performance.now() - t,
@@ -124,7 +134,12 @@ export class Session {
   }
 }
 export type Job = { seq: number; init?: Checkpoint; input: Controls; count: number }
-export type Reply = ReturnType<Session['run']> & { seq: number }
+export type Reply = ReturnType<Session['run']> & {
+  seq: number
+  received: number
+  ready: number
+  copied: number
+}
 export function replay(log: Recording) {
   const sim = new Session({
     state: log.initial,
@@ -133,16 +148,16 @@ export function replay(log: Recording) {
   })
   let i = 0,
     manual: number | null = null
-  if(!Number.isSafeInteger(log.end)||log.end<sim.r.ticks)throw Error('Invalid end tick')
+  if (!Number.isSafeInteger(log.end) || log.end < sim.r.ticks) throw Error('Invalid end tick')
   while (true) {
     while (log.events[i]?.tick === sim.r.ticks) {
       const input = log.events[i++].input
       sim.apply(input)
       manual = input.manual
     }
-    if(sim.r.ticks===log.end)break
+    if (sim.r.ticks === log.end) break
     sim.step(manual)
   }
-  if(i!==log.events.length)throw Error('Invalid event order')
+  if (i !== log.events.length) throw Error('Invalid event order')
   return sim
 }

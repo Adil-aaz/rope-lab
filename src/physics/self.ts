@@ -261,9 +261,12 @@ export class SelfContact {
     if (p === passes - 1 && this.count) {
       for (let sweep = 0; sweep < 16; sweep++) {
         let worst = 0
-        for (const key of this.candidates) {
+        for (let k = 0; k < this.candidates.length; k++) {
+          const key = this.candidates[k],
+            row = this.rows[k]
           const i = Math.floor(key / r.n),
             j = key % r.n
+          if (!row.lambda && row.separated(r.x, 3 * i, 3 * j, r.mat.diameter)) continue
           const gap = r.mat.diameter - this.tmp.measure(r.x, i, j)
           if (gap > worst) worst = Math.max(worst, gap - this.allowance(r, i, j))
           // This scan only decides whether to perform another full sweep.

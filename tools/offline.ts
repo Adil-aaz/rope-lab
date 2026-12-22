@@ -10,4 +10,8 @@ const page = read('dist/index.html')
     /<link rel="stylesheet" crossorigin href="([^"]+)">/,
     (_, file) => '<style>' + read('dist' + file) + '</style>',
   )
-writeFileSync('dist/Rope-Lab-03D.html', page + '\n<!--\n' + read('node_modules/three/LICENSE') + '\n-->\n')
+const notice = read('src/physics/angle.ts').split('*/')[0].slice(2)
+writeFileSync(
+  'dist/Rope-Lab-03D-FIX.html',
+  page + '\n<!--\n' + notice + '\n' + read('node_modules/three/LICENSE') + '\n-->\n',
+)

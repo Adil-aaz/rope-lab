@@ -6,6 +6,19 @@ self.onmessage = ({ data }: MessageEvent<Job | { log: Recording }>) => {
     self.postMessage({ x: Array.from(r.x), v: Array.from(r.v), ticks: r.ticks })
     return
   }
+  const received = performance.timeOrigin + performance.now()
   if (data.init) sim = new Session(data.init)
-  self.postMessage({ seq: data.seq, ...sim.run(data.input, data.count, 10) })
+  const packet = sim.run(data.input, data.count, 10)
+  // Transfer a snapshot. The integrator owns its original arrays across jobs.
+  const t = performance.now(),
+    r = packet.rope
+  const x = r.x.slice(),
+    v = r.v.slice(),
+    force = r.force.slice()
+  const copied = performance.now() - t
+  const ready = performance.timeOrigin + performance.now()
+  self.postMessage(
+    { seq: data.seq, ...packet, rope: { ...r, x, v, force }, received, ready, copied },
+    { transfer: [x.buffer, v.buffer, force.buffer] },
+  )
 }

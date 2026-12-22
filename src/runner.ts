@@ -38,12 +38,18 @@ export class Runner {
   lastInput = ''
   pending: { input: Controls; seq: number; grip: Manipulation['grip']; sent: number } | null = null
   stats = { batches: 0, ms: 0, roundtrip: 0 }
+  inspect = new URLSearchParams(location.search).has('inspect')
+  packets: number[][] = []
+  drawMs = 0
+  maxDebt = 0
   reset(r: Rope, c: Manipulation | null) {
     this.cancel()
     this.lastGrip = null
     this.serial = 0
     this.lastInput = ''
     this.stats = { batches: 0, ms: 0, roundtrip: 0 }
+    this.packets = []
+    this.maxDebt = this.drawMs = 0
     this.log = c ? { initial: capture(r, c, c.mode), events: [], end: r.ticks } : null
   }
   cancel() {
@@ -78,6 +84,7 @@ export class Runner {
     if (!p || data.seq !== p.seq) return false
     this.pending = null
     if (data.start !== r.ticks) throw Error('Unexpected simulation tick')
+    const arrival = performance.now()
     this.stats.batches++
     this.stats.ms += data.ms
     this.stats.roundtrip = performance.now() - p.sent
@@ -94,6 +101,28 @@ export class Runner {
         c.grip.target = data.grip.target
         c.grip.lambda = data.grip.lambda
       }
+    }
+    if (this.inspect && this.packets.length < 20000) {
+      const a = data.safety
+      this.packets.push([
+        data.ms,
+        data.received - performance.timeOrigin - p.sent,
+        data.ready - data.received,
+        data.copied,
+        performance.timeOrigin + arrival - data.ready,
+        performance.now() - arrival,
+        data.acceptedSubsteps,
+        data.rejections.length,
+        data.rope.ticks - data.start,
+        data.contact.maxDepth,
+        data.contact.peakStrain,
+        data.contact.peakSpeed,
+        a.travel,
+        a.bound,
+        a.min,
+        a.excess,
+        a.limit,
+      ])
     }
     return true
   }

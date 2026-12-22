@@ -463,11 +463,14 @@ function frame(t: number) {
       }
     }
     if (elapsed > 0.1) elapsed = 0.1
+    if (runner.inspect) runner.maxDebt = Math.max(elapsed, runner.maxDebt)
   }
   prev = t
+  const drawStart = runner.inspect ? performance.now() : 0
   if (frames % 3 === 0 || !running) display()
   view.draw(r, input('points').checked, contact, input('showContacts').checked, input('normals').checked)
   hand.draw()
+  if (runner.inspect) runner.drawMs += performance.now() - drawStart
   frames++
   if (t - then > 600) {
     el('perf').textContent =
@@ -484,10 +487,14 @@ function frame(t: number) {
 // Opt-in, read-only snapshots for production browser regressions.
 if (new URLSearchParams(location.search).has('inspect')) {
   Object.defineProperty(window, 'ropeReplay', { value: replayInWorker })
+  Object.defineProperty(window, 'ropePackets', { value: () => runner.packets.map((a) => a.slice()) })
   Object.defineProperty(window, 'ropeTiming', {
     value: () => ({
       ticks: r.ticks,
       events: runner.log?.events.length,
+      endPoint: [r.x[3 * r.n], r.x[3 * r.n + 1], r.x[3 * r.n + 2]],
+      drawMs: runner.drawMs,
+      maxDebt: runner.maxDebt,
       pending: !!runner.pending,
       moving: !!view.rig.flight,
       ...runner.stats,

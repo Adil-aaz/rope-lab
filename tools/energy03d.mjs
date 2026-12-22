@@ -241,7 +241,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const E1 = rows.every((x) => x.pass) && Math.abs(q.residual - ref.numericPlus - ref.numericMinus) < 1e-9
   const ratio = Math.abs(q.residual / q.sum.external)
   const report = { E1: E1 ? 'PASS' : 'FAIL', E2: ratio < 0.05 ? 'PASS' : 'FAIL', ratio, rows }
-  writeFileSync('results/energy-03d.json', JSON.stringify(report, null, 2) + '\n')
+  writeFileSync(process.argv[2] ?? 'results/energy-03d.json', JSON.stringify(report, null, 2) + '\n')
   console.log(
     report.E1,
     report.E2,

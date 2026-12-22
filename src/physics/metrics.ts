@@ -1,3 +1,4 @@
+import { bendAngle } from './angle.ts'
 import type { Rope } from './model.ts'
 
 export function metrics(r: Rope) {
@@ -28,7 +29,7 @@ export function metrics(r: Rope) {
     strain = Math.max(strain, Math.abs(eps))
     residual = Math.max(residual, Math.abs(eps + r.stretch[i] / (mat.EA * h * h)))
     if (i > 0) {
-      const theta = Math.atan2(
+      const theta = bendAngle(
         Math.sqrt((ay * Z - az * Y) ** 2 + (az * X - ax * Z) ** 2 + (ax * Y - ay * X) ** 2),
         ax * X + ay * Y + az * Z,
       )

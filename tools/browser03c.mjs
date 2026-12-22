@@ -40,7 +40,7 @@ const rate = () =>
       }),
   )
 try {
-  await page.goto(pathToFileURL('dist/Rope-Lab-03D.html').href + '?inspect')
+  await page.goto(pathToFileURL('dist/Rope-Lab-03D-FIX.html').href + '?inspect')
   await waitTicks(96)
   await pause()
   assert.equal((await state()).r.mat.EI, 1e-5)
@@ -155,7 +155,7 @@ try {
   const journal = { events: data.rejections.length, ticks: r.ticks, delta }
   assert.deepEqual(errors, [])
   writeFileSync(
-    'results/validation-03c-03d.json',
+    'results/validation-03c-fix.json',
     JSON.stringify(
       { browser: browser.version(), layout, profiles, runs, journal, errors, status: 'PASS' },
       null,

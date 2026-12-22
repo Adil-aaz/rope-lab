@@ -70,5 +70,5 @@ function sample(mode) {
   }
 }
 const report = { outer: sample('outer'), detail: sample('detail'), convergence: sample('residual') }
-writeFileSync('results/profile-03d.json', JSON.stringify(report, null, 2) + '\n')
+writeFileSync(process.argv[2] ?? 'results/profile-03d.json', JSON.stringify(report, null, 2) + '\n')
 console.log(report.outer, report.detail.nested, report.convergence.residual.at(-1))
