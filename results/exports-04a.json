@@ -1,0 +1,29 @@
+{
+  "edge": "159.0.4402.72",
+  "rows": [
+    {
+      "id": "pull after passage",
+      "scene": "dual",
+      "ticks": 9904,
+      "acceptedSubsteps": 10455,
+      "rejections": 523,
+      "exportedReasons": [
+        "energy"
+      ],
+      "x": 0,
+      "v": 0
+    },
+    {
+      "id": "around post",
+      "scene": "bollard",
+      "ticks": 5880,
+      "acceptedSubsteps": 5880,
+      "rejections": 0,
+      "exportedReasons": [],
+      "x": 0,
+      "v": 0
+    }
+  ],
+  "errors": [],
+  "status": "PASS"
+}
