@@ -2,7 +2,7 @@ import { MOUSE, Vector2, Vector3 } from 'three'
 import { DragPlane, selectPoint } from './camera.ts'
 import type { viewer } from './view.ts'
 import type { Rope } from './physics/model.ts'
-import { sides, type Side, at, type Manipulation, type XYZ } from './physics/manipulation.ts'
+import { twoHands, sides, type Side, at, type Manipulation, type XYZ } from './physics/manipulation.ts'
 
 type State = { r: Rope; c: Manipulation }
 const el = (id: string) => document.getElementById(id)!
@@ -12,6 +12,8 @@ export function pointer(view: ReturnType<typeof viewer>, current: () => State | 
   let active = -1,
     drag: DragPlane | null = null,
     hover = -1
+  const workMin = new Vector3(-1.07, 0.006, -0.58),
+    workMax = new Vector3(1.07, 0.94, 0.58)
   const info = el('gripState')
   const cursor = new Vector2()
   function locate(e: MouseEvent) {
@@ -27,7 +29,7 @@ export function pointer(view: ReturnType<typeof viewer>, current: () => State | 
   let chosen: Side = 'Left',
     rebase = false
   const keys = new Set<string>()
-  const isDual = () => current()?.c.mode === 'dual'
+  const isDual = () => twoHands(current()?.c.mode ?? '')
   function stop() {
     const id = active
     active = hover = -1
@@ -55,10 +57,15 @@ export function pointer(view: ReturnType<typeof viewer>, current: () => State | 
     if (isDual()) stop()
     else release()
   }
+  let wheelTurns = 0,
+    depthGain = 1,
+    game = false,
+    blocked = false
   function update(s: State, step = 0) {
     if (!drag) return
-    const v = drag.goal(rig.camera, cursor, step)
+    const v = drag.goal(rig.camera, cursor, step * depthGain)
     if (s.c.mode !== 'table') v.y = Math.max(0.006, v.y)
+    if (game) v.clamp(workMin, workMax)
     s.c.move(v.toArray() as XYZ, chosen)
   }
   const consume = (e: Event) => {
@@ -68,6 +75,7 @@ export function pointer(view: ReturnType<typeof viewer>, current: () => State | 
   canvas.addEventListener(
     'pointerdown',
     (e) => {
+      if (blocked) return
       const s = current()
       hover = -1
       if (e.button !== 0 || active >= 0 || e.shiftKey || e.metaKey || e.ctrlKey) return
@@ -92,6 +100,7 @@ export function pointer(view: ReturnType<typeof viewer>, current: () => State | 
         return
       }
       consume(e)
+      el('lift').textContent = ''
       controls.enabled = false
       canvas.dataset.action = 'hold'
       active = e.pointerId
@@ -105,6 +114,7 @@ export function pointer(view: ReturnType<typeof viewer>, current: () => State | 
   canvas.addEventListener(
     'pointermove',
     (e) => {
+      if (blocked) return
       const s = current()
       if (!s) return
       if (e.pointerId === active) {
@@ -129,6 +139,7 @@ export function pointer(view: ReturnType<typeof viewer>, current: () => State | 
   canvas.addEventListener(
     'wheel',
     (e) => {
+      if (blocked) return
       const s = current()
       if (active < 0) {
         consume(e)
@@ -154,6 +165,7 @@ export function pointer(view: ReturnType<typeof viewer>, current: () => State | 
       locate(e)
       if (isDual() && (rig.flight || keys.has('Space'))) return
       if (rebase) syncPlane()
+      if (chosen === 'Right' && e.deltaY) wheelTurns++
       update(
         s,
         (isDual() && e.shiftKey ? 0.2 : 1) *
@@ -239,19 +251,22 @@ export function pointer(view: ReturnType<typeof viewer>, current: () => State | 
     const project = (p: XYZ) => point(vec.fromArray(p))
     const place = (node: HTMLElement, x: number, y: number) =>
       (node.style.transform = 'translate(' + x + 'px,' + y + 'px)')
+    if (rig.flight) hover = -1
     if (rebase && !rig.flight && !keys.has('Space')) syncPlane()
     for (const side of sides) {
       const g = c.getGrip(side),
         selected = chosen === side
-      const btn = el('choose' + side)
-      btn.setAttribute('aria-pressed', String(selected))
-      btn.querySelector('small')!.textContent = g
-        ? g.state === 'Holding'
-          ? 'Удерживает'
-          : 'Захват'
-        : selected && hover >= 0
-          ? 'Наведение'
-          : 'Свободна'
+      if (!game) {
+        const btn = el('choose' + side)
+        btn.setAttribute('aria-pressed', String(selected))
+        btn.querySelector('small')!.textContent = g
+          ? g.state === 'Holding'
+            ? 'Удерживает'
+            : 'Захват'
+          : selected && hover >= 0
+            ? 'Наведение'
+            : 'Свободна'
+      }
       const group = el('mark' + side)
       group.hidden = !g && (!selected || hover < 0)
       group.classList.toggle('active', selected)
@@ -278,10 +293,11 @@ export function pointer(view: ReturnType<typeof viewer>, current: () => State | 
         ' мм   ·   Высота ' +
         Math.round((c.getGrip(chosen)?.goal[1] ?? 0) * 1000) +
         ' мм'
-    else if (!el('lift').textContent?.startsWith('Точка'))
+    else if (!game && !el('lift').textContent?.startsWith('Точка'))
       el('lift').textContent = 'Кольцо — захват · крест — цель'
   }
   window.addEventListener('keydown', (e) => {
+    if (blocked || e.defaultPrevented) return
     if (isDual()) {
       if (e.ctrlKey || e.metaKey || e.altKey || e.target instanceof HTMLInputElement) return
       const k = e.code
@@ -334,6 +350,10 @@ export function pointer(view: ReturnType<typeof viewer>, current: () => State | 
     const s = current()
     if (!s) return
     const { r, c } = s
+    if (game && isDual()) {
+      dualDraw(r, c)
+      return
+    }
     for (const key of ['A', 'B']) {
       const i = key === 'A' ? 0 : r.n,
         fixed = !r.w[i],
@@ -370,6 +390,26 @@ export function pointer(view: ReturnType<typeof viewer>, current: () => State | 
   return {
     draw,
     release,
+    stop,
+    choose,
+    configure(inGame: boolean, lock: boolean, depth: number) {
+      game = inGame
+      blocked = lock
+      depthGain = inGame ? depth : 1
+      if (lock) {
+        stop()
+        keys.clear()
+      }
+    },
+    get wheelTurns() {
+      return wheelTurns
+    },
+    get depth() {
+      return drag?.depth ?? 0
+    },
+    get hover() {
+      return hover
+    },
     mode,
     navigate,
     camera,

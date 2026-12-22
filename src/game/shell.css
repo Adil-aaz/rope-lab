@@ -1,0 +1,530 @@
+body.game {
+  background: #15100c;
+  color: #fff3db;
+  overflow: hidden;
+}
+.game > header,
+.game > footer,
+.game aside,
+.game .viewport > :not(#view, #markersLR),
+.game .viewport:before,
+.menu main {
+  display: none !important;
+}
+.game main,
+.game .viewport {
+  position: fixed;
+  inset: 0;
+  display: block;
+  min-height: 0;
+  height: 100dvh;
+  width: 100%;
+}
+#ropeGame {
+  --gold: #ebc17d;
+  --ivory: #fff4de;
+  font:
+    500 15px/1.38 'Segoe UI',
+    sans-serif;
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 10;
+  color: var(--ivory);
+  user-select: none;
+}
+#ropeGame button,
+#ropeGame select {
+  border-radius: 4px;
+  color: inherit;
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 14px;
+  justify-content: flex-start;
+  font: inherit;
+  transition:
+    background 0.15s,
+    color 0.15s,
+    box-shadow 0.15s;
+}
+#ropeGame button:not(:disabled):hover {
+  background: #ffdfa11a;
+  color: var(--gold);
+}
+#ropeGame button:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+#ropeGame button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+#ropeGame button:disabled {
+  opacity: 1;
+  cursor: default;
+  color: #c2b6a5;
+}
+#ropeGame svg {
+  width: 21px;
+  height: 21px;
+  flex: none;
+}
+#titlePage,
+#shade {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+}
+#titlePage {
+  background-size: cover;
+  background-position: center;
+  display: flex;
+  align-items: center;
+}
+#titlePage:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, #0d0a08ed 0%, #0e0b08bf 24%, #0c090650 47%, transparent 70%),
+    linear-gradient(0deg, #0f09068c, transparent 18%);
+}
+.titleInner {
+  position: relative;
+  margin-left: 8.4vw;
+  width: clamp(325px, 25vw, 454px);
+  animation: arrive 0.5s ease-out both;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+.masthead {
+  width: fit-content;
+  text-align: center;
+  margin: 0 auto clamp(25px, 6.5vh, 85px);
+}
+#ropeGame .masthead svg {
+  width: 49%;
+  height: auto;
+  color: #d6a968;
+  margin-bottom: 0.65vh;
+}
+#ropeGame h1 {
+  margin: 0;
+  font:
+    400 clamp(98px, 7.65vw, 139px)/0.95 Georgia,
+    'Times New Roman',
+    serif;
+  color: #fff2d7;
+  letter-spacing: 0.055em;
+  text-shadow: 0 3px 25px #0006;
+}
+.masthead div {
+  font:
+    500 clamp(12px, 1vw, 18px) 'Segoe UI',
+    sans-serif;
+  letter-spacing: 0.49em;
+  color: #ecc482;
+  margin-top: 12px;
+}
+#titlePage nav {
+  display: grid;
+  gap: 3px;
+}
+#titlePage nav button {
+  width: 100%;
+  padding: 0 20px;
+  height: clamp(41px, 6vh, 65px);
+  font-size: clamp(16px, 1.15vw, 22px);
+  letter-spacing: 0.012em;
+  font-weight: 500;
+}
+#titlePage nav svg {
+  color: #e7b977;
+}
+#titlePage nav button:disabled svg {
+  color: #ad9c87;
+}
+#titlePage nav small {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  gap: 6px;
+  font-size: 0.7em;
+  font-weight: 400;
+  color: #c4b49f;
+}
+#titlePage nav small svg {
+  width: 13px;
+  height: 13px;
+}
+#titlePage #enter,
+#ropeGame #done {
+  background: linear-gradient(105deg, #f3d49c, #d6a25f);
+  color: #221609;
+  font-weight: 650;
+  box-shadow:
+    inset 0 0 0 1px #ffedbe7a,
+    0 4px 22px #0004;
+}
+#titlePage #enter {
+  height: clamp(52px, 7.3vh, 76px);
+  margin-bottom: 10px;
+}
+#titlePage #enter svg {
+  color: #44270e;
+}
+#titlePage #enter svg:last-child {
+  margin-left: auto;
+}
+#titlePage #enter:hover,
+#ropeGame #done:hover {
+  color: #201306;
+  background: #ffde99;
+}
+#titlePage #prefs {
+  border-top: 1px solid #f4cf9238;
+  border-radius: 0;
+  padding-top: 1.3vh;
+  margin-top: 1vh;
+  height: clamp(48px, 7vh, 74px);
+}
+.edition {
+  position: absolute;
+  bottom: 3.2vh;
+  left: 3.2vw;
+  color: #d3c2a8;
+  letter-spacing: 0.2em;
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.edition i {
+  width: 23px;
+  height: 1px;
+  background: #d2ab71;
+}
+#hud {
+  position: fixed;
+  inset: 0;
+  box-shadow: inset 0 0 9vw #1c0b0440;
+}
+#hud button,
+#hud .surface,
+#shade,
+#stopped {
+  pointer-events: auto;
+}
+.surface,
+#hintLine,
+#stopped,
+#depthTag {
+  position: absolute;
+  color: #fff4df;
+  background: #17110be0;
+  border: 1px solid #efd19645;
+  box-shadow: 0 4px 16px #160b0433;
+  border-radius: 8px;
+}
+.surface {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+}
+.topLeft {
+  top: 24px;
+  left: 26px;
+}
+.topRight {
+  top: 24px;
+  right: 26px;
+}
+#hud .topLeft button,
+#hud .topRight button {
+  height: 38px;
+  gap: 9px;
+  font-size: 14px;
+  padding: 0 13px;
+}
+#hud .topRight button {
+  padding: 0 10px;
+}
+#hud button[aria-pressed='true'] {
+  color: var(--gold);
+  background: #e7b05d21;
+}
+#hud .topRight svg,
+#hud .topLeft svg {
+  width: 19px;
+  height: 19px;
+}
+#hud #freeze {
+  border-left: 1px solid #f8d79d3d;
+  border-radius: 0;
+}
+#handsHud,
+#hintLine,
+#depthTag,
+#stopped {
+  left: 50%;
+  transform: translateX(-50%);
+}
+#handsHud {
+  bottom: 28px;
+  gap: 4px;
+}
+#handsHud button {
+  padding: 7px 17px;
+  line-height: 1.25;
+  gap: 10px;
+  min-width: 147px;
+  font-size: 14px;
+  font-weight: 600;
+}
+#handsHud small {
+  display: block;
+  color: #e3d6c6;
+  font-size: 12px;
+  font-weight: 400;
+}
+#handsHud button[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1px var(--tone);
+  background: #ffffff0d;
+  color: var(--tone);
+}
+.game .Left {
+  --tone: #9dcaf0;
+}
+.game .Right {
+  --tone: #97dab7;
+}
+#handsHud kbd {
+  padding: 4px 8px;
+  background: #ffffff0f;
+  border: 1px solid var(--tone);
+  border-radius: 5px;
+  font: 600 14px 'Segoe UI';
+  color: var(--tone);
+}
+#hintLine,
+#depthTag {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  bottom: 101px;
+  font-size: 14px;
+  padding: 8px 14px;
+  white-space: pre;
+}
+#hintLine #skip {
+  font-size: 12px;
+  color: #edbd77;
+  padding: 3px 6px;
+}
+#depthTag {
+  top: 24px;
+  bottom: auto;
+  font-variant-numeric: tabular-nums;
+}
+#targetCue {
+  position: absolute;
+  left: -18px;
+  top: -18px;
+  width: 36px;
+  height: 36px;
+  border: 2px solid #ffde9a;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 4px #2a150e47,
+    0 0 16px #fbc26b55;
+}
+#targetCue:before {
+  content: '';
+  position: absolute;
+  left: 9px;
+  top: -23px;
+  width: 10px;
+  height: 10px;
+  border: solid #fff2cb;
+  border-width: 0 3px 3px 0;
+  transform: rotate(45deg);
+  filter: drop-shadow(0 1px 3px #000);
+  animation: nudge 1.5s ease-in-out infinite alternate;
+}
+@keyframes nudge {
+  to {
+    translate: 0 -7px;
+  }
+}
+.game .marker b {
+  width: 21px;
+  height: 21px;
+  margin: -10px;
+}
+.game .marker.active b {
+  box-shadow:
+    0 0 0 2px #1a1209b8,
+    0 0 0 3px #fff4d9;
+}
+.game .marker b:before {
+  border-radius: 50%;
+  height: 19px;
+  width: 19px;
+  margin: -27px -1px 0;
+}
+#shade {
+  display: grid;
+  place-items: center;
+  background: #100b08b5;
+}
+#dialog {
+  max-width: 94vw;
+  max-height: 94dvh;
+  overflow: auto;
+  width: 456px;
+  position: relative;
+  padding: 34px 36px;
+  border-radius: 11px;
+  border: 1px solid #e3bd775e;
+  background: linear-gradient(135deg, #322820, #1b140f 65%);
+  box-shadow: 0 24px 90px #080402a1;
+}
+#dialog .rubric {
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  color: #d5ad70;
+}
+#dialog h2 {
+  font:
+    34px Georgia,
+    serif;
+  margin: 10px 0 22px;
+}
+#dialog #dismiss {
+  position: absolute;
+  right: 16px;
+  top: 16px;
+  padding: 6px;
+}
+#preferences label,
+#reference > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 54px;
+  border-bottom: 1px solid #d8bd8a26;
+  color: var(--ivory);
+  font:
+    14px 'Segoe UI',
+    sans-serif;
+}
+#preferences input,
+#preferences select {
+  margin-left: auto;
+  width: 125px;
+  background: #17110c;
+  border-color: #a9895ca6;
+  accent-color: #e6ba7a;
+}
+#preferences input[type='checkbox'] {
+  height: 19px;
+  width: 19px;
+}
+#preferences output {
+  width: 34px;
+  color: #f3c47f;
+}
+#preferences #screen {
+  padding: 13px 0;
+  color: #efd4a9;
+  font-size: 14px;
+}
+#reference > div {
+  justify-content: space-between;
+  min-height: 37px;
+}
+#reference kbd {
+  font:
+    600 13px 'Segoe UI',
+    sans-serif;
+  color: #f2c67e;
+}
+#ropeGame #done {
+  width: 100%;
+  justify-content: center;
+  padding: 12px 0;
+  margin-top: 22px;
+}
+#stopped {
+  top: 14%;
+  padding: 10px 18px;
+  display: flex;
+  align-items: center;
+  gap: 17px;
+}
+#stopped #unpause {
+  color: #f1c37d;
+  padding: 5px 12px;
+  background: #f9dc9220;
+}
+body.developer.dual #contactOptions {
+  display: block;
+}
+body.developer #recording,
+body.developer #rejectLog {
+  float: none;
+  display: block;
+  margin: 6px 0;
+}
+body.developer .tag {
+  font-size: 0;
+}
+body.developer .tag:after {
+  content: 'F8 · В игру';
+  font-size: 12px;
+}
+@media (max-height: 650px) {
+  .titleInner {
+    scale: 0.83;
+    transform-origin: left center;
+  }
+  .edition {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .titleInner {
+    margin-left: 5vw;
+    width: min(91vw, 345px);
+  }
+  .topLeft {
+    left: 8px;
+    top: 8px;
+  }
+  .topRight {
+    top: 64px;
+    right: 8px;
+  }
+  #hintLine {
+    white-space: normal;
+    width: max-content;
+    max-width: 96vw;
+  }
+  #handsHud {
+    bottom: 14px;
+  }
+  #hud #depthTag {
+    top: 114px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .titleInner,
+  #targetCue:before {
+    animation: none;
+  }
+}

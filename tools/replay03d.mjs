@@ -6,7 +6,7 @@ import { replay } from '../src/physics/session.ts'
 const path = process.argv[2]
 if (!path) throw Error('Usage: node tools/replay03d.mjs <recording.json> [--node]')
 const log = JSON.parse(readFileSync(path, 'utf8'))
-if (!log.initial?.bench || !Array.isArray(log.events)) throw Error('Expected a 03D input recording')
+if (!log.initial?.bench || !Array.isArray(log.events)) throw Error('Expected a Rope input recording')
 let state
 if (process.argv.includes('--node')) {
   const { r } = replay(log)
@@ -18,7 +18,7 @@ if (process.argv.includes('--node')) {
   })
   try {
     const page = await browser.newPage()
-    await page.goto(pathToFileURL('dist/Rope-Lab-03E.html').href + '?inspect')
+    await page.goto(pathToFileURL('dist/Rope-04A.html').href + '?legacy&inspect')
     await page.click('#play')
     state = await page.evaluate((data) => window.ropeReplay(data), log)
   } finally {

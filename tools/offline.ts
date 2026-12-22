@@ -12,6 +12,6 @@ const page = read('dist/index.html')
   )
 const notice = read('src/physics/angle.ts').split('*/')[0].slice(2)
 writeFileSync(
-  'dist/Rope-Lab-03E.html',
+  'dist/Rope-04A.html',
   page + '\n<!--\n' + notice + '\n' + read('node_modules/three/LICENSE') + '\n-->\n',
 )

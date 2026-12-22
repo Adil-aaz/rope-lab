@@ -40,7 +40,7 @@ const bounded = async () => {
   return peak
 }
 try {
-  await page.goto(pathToFileURL('dist/Rope-Lab-03E.html').href + '?legacy&inspect')
+  await page.goto(pathToFileURL('dist/Rope-04A.html').href + '?legacy&inspect')
   await page.selectOption('#scene', 'thread')
   await page.waitForFunction(() => +document.querySelector('#time').dataset.ticks > 320)
   await page.click('#play')
@@ -163,7 +163,7 @@ try {
     errors,
     pass: true,
   }
-  writeFileSync('results/camera-03e.json', JSON.stringify(result, null, 2) + '\n')
+  writeFileSync('results/camera-04a.json', JSON.stringify(result, null, 2) + '\n')
   console.log(result.grabs, result.unchanged)
 } finally {
   await browser.close()

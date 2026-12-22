@@ -44,7 +44,7 @@ export class Runner {
     grip: Manipulation['grip']
     sent: number
   } | null = null
-  stats = { batches: 0, ms: 0, roundtrip: 0 }
+  stats = { batches: 0, ms: 0, roundtrip: 0, acceptedSubsteps: 0, rejectedAttempts: 0 }
   inspect = new URLSearchParams(location.search).has('inspect')
   packets: number[][] = []
   drawMs = 0
@@ -54,7 +54,7 @@ export class Runner {
     this.lastGrip = null
     this.serial = 0
     this.lastInput = ''
-    this.stats = { batches: 0, ms: 0, roundtrip: 0 }
+    this.stats = { batches: 0, ms: 0, roundtrip: 0, acceptedSubsteps: 0, rejectedAttempts: 0 }
     this.packets = []
     this.maxDebt = this.drawMs = 0
     this.log = c ? { initial: capture(r, c, c.mode), events: [], end: r.ticks } : null
@@ -71,7 +71,7 @@ export class Runner {
     }
     const input = controls(r, c, manual, this.serial)
     const seq = ++this.seq
-    const job: Job = { seq, input, count }
+    const job: Job = { seq, input, count, graph: !document.body.classList.contains('game') }
     if (this.restart) {
       job.init = checkpoint(r, c, this.serial)
       this.restart = false
@@ -97,6 +97,8 @@ export class Runner {
     if (data.start !== r.ticks) throw Error('Unexpected simulation tick')
     const arrival = performance.now()
     this.stats.batches++
+    this.stats.acceptedSubsteps += data.acceptedSubsteps
+    this.stats.rejectedAttempts += data.rejections.length
     this.stats.ms += data.ms
     this.stats.roundtrip = performance.now() - p.sent
     this.record(data.start, p.input)
@@ -104,6 +106,7 @@ export class Runner {
     if (this.log) this.log.end = r.ticks
     Object.assign(c, data.contact)
     Object.assign(c.support, data.support)
+    if (c.cylinder && data.peg) Object.assign(c.cylinder, data.peg)
     c.retries += data.rejections.length
     c.rejections.push(...data.rejections)
     c.force = data.force
@@ -112,7 +115,7 @@ export class Runner {
         reply = data[key]
       if (live && reply && live === p[key]) Object.assign(live, reply, { goal: live.goal })
     }
-    if (this.inspect && this.packets.length < 20000) {
+    if (this.inspect && this.packets.length < 48000) {
       const a = data.safety
       this.packets.push([
         data.ms,

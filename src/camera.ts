@@ -1,5 +1,6 @@
 import {
   Box3,
+  type Mesh,
   MathUtils,
   OrthographicCamera,
   PerspectiveCamera,
@@ -48,6 +49,7 @@ export class Rig {
   camera: Lens = this.perspective
   controls: OrbitControls<Lens>
   aspect = 1
+  workshop = false
   flight: Flight | null = null
   initial: Pose = { center: new Vector3(), dir: directions.three, span: 1 }
   constructor(canvas?: HTMLCanvasElement) {
@@ -100,11 +102,17 @@ export class Rig {
   }
   apply(p: Pose) {
     const span = MathUtils.clamp(p.span, minSpan, maxSpan)
+    if (this.workshop) this.limit(p.center)
     this.controls.target.copy(p.center)
-    const d = this.camera === this.perspective ? span / (2 * tan) : Math.max(4, span)
+    const d =
+      this.camera === this.perspective
+        ? span / (2 * tan)
+        : this.workshop
+          ? Math.max(0.36, span * 0.79)
+          : Math.max(4, span)
     this.camera.position.copy(p.center).addScaledVector(p.dir, d)
     if (this.camera === this.ortho) {
-      this.ortho.zoom = 1 / span
+      this.ortho.zoom = 1 / (this.workshop ? Math.min(2.15, span) : span)
       this.ortho.updateProjectionMatrix()
     }
     this.controls.update()
@@ -159,9 +167,21 @@ export class Rig {
     } else p.center.addScaledVector(v, (p.span - span) * 0.5)
     this.fly({ ...p, span }, 140)
   }
+  private limit(t: Vector3) {
+    t.x = MathUtils.clamp(t.x, -1.04, 1.04)
+    t.y = MathUtils.clamp(t.y, 0.012, 0.94)
+    t.z = MathUtils.clamp(t.z, -0.58, 0.58)
+  }
   update(now = performance.now()) {
     const f = this.flight
     if (!f) {
+      if (this.workshop) {
+        const t = this.controls.target,
+          v = this.camera.position
+        v.sub(t)
+        this.limit(t)
+        v.add(t)
+      }
       this.controls.update()
       this.camera.updateMatrixWorld()
       return
@@ -225,7 +245,7 @@ export function selectPoint(
   height: number,
   aspect: number,
   ends = true,
-  obstacle?: Box3,
+  obstacle?: Box3 | Mesh,
 ) {
   const beam = ray(camera, ndc),
     forward = camera.getWorldDirection(new Vector3())
@@ -233,7 +253,13 @@ export function selectPoint(
     b = new Vector3(),
     p = new Vector3(),
     v = new Vector3()
-  const solid = obstacle && beam.intersectBox(obstacle, v) ? v.distanceTo(beam.origin) : Infinity
+  const solid =
+    obstacle && !(obstacle instanceof Box3)
+      ? (new Raycaster(beam.origin, beam.direction).intersectObject(obstacle, false)[0]?.distance ??
+        Infinity)
+      : obstacle && beam.intersectBox(obstacle, v)
+        ? v.distanceTo(beam.origin)
+        : Infinity
   const rad = r.mat.diameter / 2
   let best = -1,
     score = Infinity
@@ -246,7 +272,12 @@ export function selectPoint(
     for (const i of [0, r.n]) {
       p.fromArray(r.x, 3 * i)
       const d = depth(p)
-      if (d < camera.near || d > camera.far) continue
+      if (
+        d < camera.near ||
+        d > camera.far ||
+        (obstacle && !(obstacle instanceof Box3) && p.distanceTo(beam.origin) > solid + rad)
+      )
+        continue
       const pixels = screenDistance(p)
       if (pixels <= 16 && pixels < score) {
         score = pixels

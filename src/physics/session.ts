@@ -1,13 +1,13 @@
 import { command, loaded } from './bundle.ts'
 import type { Rope } from './model.ts'
-import { Manipulation, sides, type Side, type XYZ } from './manipulation.ts'
+import { twoHands, Manipulation, sides, type Side, type XYZ } from './manipulation.ts'
 import { capture, restore } from './replay.ts'
 import { metrics } from './metrics.ts'
 
 export function controls(r: Rope, c: Manipulation, manual: number | null, serial: number) {
   const g = c.grip
   return {
-    ...(c.mode === 'dual' || c.right
+    ...(twoHands(c.mode) || c.right
       ? {
           dual: {
             generation: { ...c.generation },
@@ -65,6 +65,7 @@ function counters(r: Rope, c: Manipulation) {
     lost: r.lost,
     slideLoss: c.slideLoss,
     D: c.support.D,
+    ...(c.cylinder ? { pegLoss: c.cylinder.D } : {}),
     maxDepth: c.maxDepth,
     peakStrain: c.peakStrain,
     peakSpeed: c.peakSpeed,
@@ -88,6 +89,7 @@ export class Session {
     const { lost, D, ...stats } = data.stats
     r.lost = lost
     c.support.D = D
+    if (c.cylinder) c.cylinder.D = data.stats.pegLoss ?? 0
     Object.assign(c, stats)
   }
   apply(input: Controls) {
@@ -129,7 +131,7 @@ export class Session {
     if (loaded(c.mode)) r.force[3 * r.n] = nextForce(r, c.mode, manual)
     c.advance(r)
   }
-  run(input: Controls, count: number, budget = Infinity) {
+  run(input: Controls, count: number, budget = Infinity, graph = true) {
     const { r, c } = this,
       start = r.ticks,
       t = performance.now(),
@@ -146,7 +148,7 @@ export class Session {
         acceptedSubsteps += c.substeps
         pairs += c.count
         surfaces += c.support.count
-        if (!(r.ticks % 8)) {
+        if (graph && !(r.ticks % 8)) {
           const q = metrics(r)
           samples.push([q.kinetic, q.axial, q.bending, q.total])
         }
@@ -188,6 +190,7 @@ export class Session {
         workByHand: c.workByHand,
         substeps: c.substeps,
       },
+      peg: c.cylinder ? { D: c.cylinder.D, count: c.cylinder.count, load: c.cylinder.load } : null,
       grip: c.grip,
       right: c.right,
       force: c.force,
@@ -196,7 +199,7 @@ export class Session {
     }
   }
 }
-export type Job = { seq: number; init?: Checkpoint; input: Controls; count: number }
+export type Job = { graph?: boolean; seq: number; init?: Checkpoint; input: Controls; count: number }
 export type Reply = ReturnType<Session['run']> & {
   seq: number
   received: number

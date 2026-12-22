@@ -13,7 +13,7 @@ try {
   page.on('console', (e) => {
     if (e.type() === 'error') errors.push(e.text())
   })
-  await page.goto(pathToFileURL(resolve('dist/Rope-Lab-03E.html')).href + '?legacy')
+  await page.goto(pathToFileURL(resolve('dist/Rope-04A.html')).href + '?legacy')
   await page.waitForSelector('#time[data-ticks]')
   await page.selectOption('#scene', 'loop')
   const ticks = async () => Number(await page.locator('#time').getAttribute('data-ticks'))

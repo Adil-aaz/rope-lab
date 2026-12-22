@@ -1,3 +1,5 @@
+import { workshop } from './game/workshop.ts'
+import { peg } from './physics/manipulation.ts'
 import * as THREE from 'three'
 import { Rig, type Angle } from './camera.ts'
 import { compass } from './compass.ts'
@@ -136,6 +138,30 @@ export function viewer(host: HTMLElement) {
     width = 0,
     H = 0,
     sceneId: Scene | Trial | SelfScene | Bench = 'sag'
+  let room: ReturnType<typeof workshop> | undefined
+  let game = false,
+    quality = 1
+  const bollard = new THREE.Mesh(
+    new THREE.CylinderGeometry(peg.radius, peg.radius, peg.half, 40),
+    new THREE.MeshLambertMaterial({ color: 0xae8d64 }),
+  )
+  bollard.position.y = peg.half / 2
+  scene.add(bollard)
+  function configure(active: boolean, q: number, shadows: number, sensitivity: number) {
+    game = rig.workshop = active
+    rig.perspective.near = game ? 0.008 : 0.001
+    rig.perspective.updateProjectionMatrix()
+    quality = q
+    controls.rotateSpeed = 0.56 * (game ? sensitivity : 1)
+    controls.maxPolarAngle = game ? Math.PI * 0.497 : Math.PI - 0.00001
+    controls.maxDistance = game ? 1.79 : 80
+    if (active && render) {
+      room ??= workshop(render)
+      room.configure(q, shadows)
+    }
+    width = 0
+    resize()
+  }
   function resize() {
     const W = host.clientWidth,
       h = host.clientHeight
@@ -144,7 +170,9 @@ export function viewer(host: HTMLElement) {
     H = h
     if (!W || !h) return
     rig.resize(W / h)
-    const px = Math.min(devicePixelRatio, 2)
+    const px = game
+      ? [0.72, 1, Math.min(1.4, Math.max(devicePixelRatio, 1.18))][quality]
+      : Math.min(devicePixelRatio, 2)
     if (render) {
       render.setPixelRatio(px)
       render.setSize(W, h, false)
@@ -171,6 +199,7 @@ export function viewer(host: HTMLElement) {
     grid.position.set(bend ? 1.35 : 0, v ? -1.67 : sag ? -0.62 : bend ? -0.048 : -0.32, 0)
     grid.scale.setScalar(bend ? 0.1 : 1)
     camera.position.copy(center).add(new THREE.Vector3(sag ? 0.64 : 0, sag ? 1.05 : 0.36, 3.8))
+    bollard.visible = id === 'bollard'
     cylinder.visible = id === 'wrap'
     block.visible = id === 'box' || id === 'table'
     bead.visible = id === 'wrap'
@@ -202,7 +231,7 @@ export function viewer(host: HTMLElement) {
               : new THREE.Vector3(id === 'cross' ? 3 : 1.3, 1.8, 3.8),
         )
     }
-    if (id === 'dual' || id === 'hands' || id === 'thread' || id === 'table') {
+    if (id === 'dual' || id === 'bollard' || id === 'hands' || id === 'thread' || id === 'table') {
       const loop = id === 'thread',
         table = id === 'table'
       height = loop ? 0.8 : table ? 1.32 : 1.36
@@ -233,8 +262,12 @@ export function viewer(host: HTMLElement) {
     markers.material.depthTest = !self
     markers.renderOrder = self ? 4 : 0
     nodes.material.depthTest = true
-    shade.visible = id === 'dual' || id === 'hands' || id === 'thread' || id === 'floor'
-    rig.home(center, camera.position.clone().sub(center), height)
+    shade.visible = id === 'dual' || id === 'bollard' || id === 'hands' || id === 'thread' || id === 'floor'
+    if (game) {
+      room?.reset()
+      rig.switchLens(true)
+      rig.home(center.set(0, 0.105, 0), new THREE.Vector3(0.135, 0.39, 1), 1.045)
+    } else rig.home(center, camera.position.clone().sub(center), height)
     orient(camera)
     panel.dataset.angle = 'home'
   }
@@ -252,6 +285,10 @@ export function viewer(host: HTMLElement) {
     resize()
     rig.update()
     const camera = rig.camera
+    if (game && room) {
+      room.draw(r, camera, sceneId === 'bollard')
+      return
+    }
     orient(camera)
     const size = rig.span / H
     panel.dataset.moving = String(!!rig.flight)
@@ -473,6 +510,7 @@ export function viewer(host: HTMLElement) {
     if (id !== 'projection' && id !== 'focus') panel.dataset.angle = id
   }
   return {
+    configure,
     home,
     draw,
     canvas,
@@ -481,6 +519,10 @@ export function viewer(host: HTMLElement) {
     point,
     preset,
     get obstacle() {
+      if (sceneId === 'bollard') {
+        bollard.updateMatrixWorld()
+        return bollard
+      }
       return block.visible ? obstacle : undefined
     },
     backend: render ? 'WebGL 2' : 'CPU 3D',

@@ -7,7 +7,9 @@ import { floor, box } from './experiments.ts'
 import { sceneC } from './selfScenes.ts'
 
 export type XYZ = [number, number, number]
-export const benches = ['dual', 'hands', 'thread', 'table', ...samples] as const
+export const benches = ['dual', 'bollard', 'hands', 'thread', 'table', ...samples] as const
+export const peg = { kind: 'cylinder', radius: 0.072, half: 0.22 } as const
+export const twoHands = (id: string) => id === 'dual' || id === 'bollard'
 export type Bench = (typeof benches)[number]
 export function at(r: Rope, u: number, x = r.x): XYZ {
   const i = Math.min(Math.floor(u), r.n - 1),
@@ -115,9 +117,17 @@ export class Manipulation extends SelfContact {
   fixture: number[] = []
   private saved: number[] = []
   #spare: Contact
+  cylinder?: Contact
+  #backup?: Contact
+  private pegD = 0
+  private pegPositive = 0
   constructor(r: Rope, mode: Bench) {
     super(r)
     this.mode = mode
+    if (mode === 'bollard') {
+      this.cylinder = new Contact(r.n, peg)
+      this.#backup = new Contact(r.n, peg)
+    }
     this.#spare = new Contact(r.n, mode === 'table' ? box : floor)
     this.support = new Contact(r.n, mode === 'table' ? box : floor)
   }
@@ -157,6 +167,13 @@ export class Manipulation extends SelfContact {
     ;[s.tangents, b.tangents] = [b.tangents, s.tangents]
   }
   beginAttempt() {
+    if (this.cylinder) {
+      const next = this.#backup!
+      next.D = this.cylinder.D
+      next.positive = this.cylinder.positive
+      this.#backup = this.cylinder
+      this.cylinder = next
+    }
     const s = this.support
     this.saved = [
       s.D,
@@ -185,6 +202,7 @@ export class Manipulation extends SelfContact {
     this.work = this.stepWork.Left = this.stepWork.Right = 0
   }
   rollback() {
+    if (this.cylinder) [this.cylinder, this.#backup] = [this.#backup!, this.cylinder]
     const s = this.support
     this.swapConstraints()
     ;[
@@ -233,10 +251,23 @@ export class Manipulation extends SelfContact {
       a?.project(r, p)
       b?.project(r, p)
     }
+    if (this.cylinder) {
+      this.pegD = this.cylinder.D
+      this.pegPositive = this.cylinder.positive
+    }
     this.surfaceD = this.support.D
     this.surfacePositive = this.support.positive
   }
   afterProjection(r: Rope, p: number) {
+    const post = this.cylinder
+    if (post) {
+      post.D = this.pegD
+      post.positive = this.pegPositive
+      post.staticMu = this.support.staticMu
+      post.kineticMu = this.support.kineticMu
+      post.traction = post.load = post.stuck = post.sliding = post.interior = 0
+      post.project(r, p)
+    }
     const s = this.support
     if (!this.floorEnabled && s.surface.kind === 'floor') {
       if (!p) s.clear()
@@ -281,10 +312,11 @@ export class Manipulation extends SelfContact {
   depth(r: Rope) {
     const a = super.depth(r),
       s = this.support
-    const b =
+    let b =
       !this.floorEnabled && s.surface.kind === 'floor'
         ? 0
         : Math.max(0, r.mat.diameter / 2 - s.queries.minimum(s.surface, r.x))
+    if (this.cylinder) b = Math.max(b, r.mat.diameter / 2 - this.cylinder.queries.minimum(peg, r.x))
     this.solidDepth = Math.max(this.solidDepth, b)
     this.selfDepth = Math.max(this.selfDepth, a)
     return Math.max(a, b)
@@ -336,17 +368,14 @@ function eye(s: number): XYZ {
   }
   return [-x, y, z]
 }
-export function bench(
-  mode: Bench,
-  n = 96,
-  mat: Material = mode === 'dual' ? sample('Flexible') : material,
-) {
+export function bench(mode: Bench, n = 96, mat: Material = twoHands(mode) ? sample('Flexible') : material) {
   const r = new Rope(n, 'XPBD-block', mat),
     c = new Manipulation(r, mode)
   r.gravity = 9.81
   r.drag = 2
-  if (mode === 'dual') {
-    for (let i = 0; i <= n; i++) r.x.set([(i - n / 2) * r.l, mat.diameter / 2, 0], 3 * i)
+  if (twoHands(mode)) {
+    for (let i = 0; i <= n; i++)
+      r.x.set([(i - n / 2) * r.l, mat.diameter / 2, mode === 'bollard' ? 0.155 : 0], 3 * i)
   } else if (isSample(mode)) initialize(r, mode)
   else if (mode === 'thread') {
     for (let i = 0; i <= n; i++) r.x.set(eye(i * r.l), i * 3)

@@ -1,7 +1,8 @@
+import { shell } from './game/shell.ts'
 import { Runner, replayInWorker } from './runner.ts'
 import { nextForce, controls, type Reply } from './physics/session.ts'
 import { viewer } from './view.ts'
-import { dt, type Method } from './physics/model.ts'
+import { type Rope, dt, type Method } from './physics/model.ts'
 import { create, advance, type Scene } from './physics/scenes.ts'
 import { MidpointRelease } from './physics/midpoint.ts'
 import { metrics } from './physics/metrics.ts'
@@ -12,6 +13,7 @@ import { SelfContact } from './physics/self.ts'
 import {
   bench,
   benches,
+  twoHands,
   Manipulation,
   at,
   type Side,
@@ -36,6 +38,7 @@ const el = (s: string) => document.getElementById(s)!
 const input = (s: string) => el(s) as HTMLInputElement
 const view = viewer(el('view'))
 const labels: Record<Mode, [string, string]> = {
+  bollard: ['Стойка', 'Две руки · цилиндр и плоскость'],
   dual: ['Две руки', 'ЛКМ — взять и вести. Отпустите кнопку, чтобы удерживать.'],
   hanging: ['Свободное свисание', 'Конец A закреплён. Нижний конец свободен.'],
   loose: ['Свободная петля', 'Один свободный виток на плоскости. Оба конца подвижны.'],
@@ -132,13 +135,14 @@ let script: TrialCommand[] = [],
 let acknowledgements: number[][] = []
 let pendingMove: { when: number; hand: Side; u: number; start: XYZ; tick: number }[] = []
 function reset() {
+  game.reset()
   script = []
   until = Infinity
   acknowledgements = []
   pendingMove = []
   failedStep = false
   hand.release()
-  const dual = id === 'dual'
+  const dual = twoHands(id)
   hand.mode(dual)
   document.body.classList.toggle('dual', dual)
   el('duo').hidden = !dual
@@ -183,7 +187,8 @@ function reset() {
   }
   runner.reset(r, contact instanceof Manipulation ? contact : null)
   el('recording').hidden = !(contact instanceof Manipulation)
-  el('rejectLog').hidden = true
+  el('rejectLog').hidden = !(dual && !params.has('legacy'))
+  el('rejectLog').textContent = 'Отказы · 0 ↓ JSON'
   el('floorLabel').hidden = !isSample(id) && !['hands', 'thread', 'floor'].includes(id)
   el('ropeOptions').hidden = isTrial(id)
   el('surfaceOptions').hidden = isSelf(id)
@@ -203,7 +208,7 @@ function reset() {
   el('note').textContent = labels[id][1]
   el('code').textContent =
     (dual
-      ? '03E · Flexible'
+      ? '04A · Flexible'
       : isSample(id) || id === 'hands'
         ? '03D · ' + profile
         : isBench(id)
@@ -243,20 +248,20 @@ const visibility = [
   { points: false, pairs: false },
 ]
 function showMarkers() {
-  const choice = visibility[Number(id === 'dual')]
+  const choice = visibility[Number(twoHands(id))]
   input('points').checked = choice.points
   input('showContacts').checked = choice.pairs
-  input('normals').checked = normals[id === 'dual' ? 2 : Number(isSample(id))]
+  input('normals').checked = normals[twoHands(id) ? 2 : Number(isSample(id))]
 }
 showMarkers()
 el('scene').onchange = () => {
-  normals[id === 'dual' ? 2 : Number(isSample(id))] = input('normals').checked
-  visibility[Number(id === 'dual')] = {
+  normals[twoHands(id) ? 2 : Number(isSample(id))] = input('normals').checked
+  visibility[Number(twoHands(id))] = {
     points: input('points').checked,
     pairs: input('showContacts').checked,
   }
   id = input('scene').value as Mode
-  if (id === 'dual') {
+  if (twoHands(id)) {
     n = 96
     for (const btn of el('grid').querySelectorAll('button'))
       btn.classList.toggle('on', btn.textContent === '96')
@@ -343,14 +348,14 @@ el('recording').onclick = () => {
   if (!runner.log) return
   const a = document.createElement('a')
   a.href = URL.createObjectURL(new Blob([JSON.stringify(runner.log)], { type: 'application/json' }))
-  a.download = 'rope-03e-input.json'
+  a.download = 'rope-04a-input.json'
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 }
 el('diagnose').onclick = () => {
   if (!(contact instanceof Manipulation)) return
   const a = document.createElement('a')
-  a.download = 'rope-03e-diagnostics.json'
+  a.download = 'rope-04a-diagnostics.json'
   a.href = URL.createObjectURL(
     new Blob(
       [
@@ -386,11 +391,11 @@ el('rejectLog').onclick = () => {
   if (loaded(id) && !failedStep) state.force[3 * n] = nextForce(r, id, manual)
   const a = document.createElement('a')
   a.href = URL.createObjectURL(
-    new Blob([JSON.stringify({ state, rejections: contact.rejections })], {
+    new Blob([JSON.stringify({ state, rejections: contact.rejections, steps: runner.stats })], {
       type: 'application/json',
     }),
   )
-  a.download = 'rope-03c-rejections.json'
+  a.download = 'rope-04a-rejections.json'
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 }
@@ -427,6 +432,7 @@ const fmt = (a: number, k = 3) => a.toFixed(k).replace('.', ',')
 const row = (name: string, value: string) =>
   '<div class="row"><span>' + name + '</span><span class="value">' + value + '</span></div>'
 function display() {
+  if (!game.lab) return
   const q = metrics(r)
   if (loaded(id)) {
     const actual = -r.force[3 * n]
@@ -451,12 +457,18 @@ function display() {
     lead = row('Баланс с учётом потерь', fmt((100 * (q.total - initial + r.lost)) / initial, 5) + ' %')
   el('readings').innerHTML =
     contact instanceof Manipulation
-      ? (id === 'dual'
+      ? (twoHands(id)
           ? row(
               'Усилие L · R',
               fmt(contact.grip?.force ?? 0, 2) + ' · ' + fmt(contact.right?.force ?? 0, 2) + ' Н',
             )
           : row('Усилие захвата', fmt(contact.force) + ' Н')) +
+        (document.body.classList.contains('developer')
+          ? row('Подшаги · последний такт', String(contact.substeps)) +
+            row('Принятые подшаги', String(runner.stats.acceptedSubsteps)) +
+            row('Отказы', String(contact.retries)) +
+            (contact.cylinder ? row('Стойка · контакты', String(contact.cylinder.count)) : '')
+          : '') +
         row('Опора · покой / скольж.', contact.support.stuck + ' / ' + contact.support.sliding) +
         row('Самоконтакт · пары', String(contact.count)) +
         (isSample(id)
@@ -465,7 +477,10 @@ function display() {
           : '') +
         row('Пик деформации', fmt(100 * contact.peakStrain, 2) + ' %') +
         row('Пик проникновения', fmt(contact.maxDepth * 1000, 4) + ' мм') +
-        row('Потери трения', fmt(1000 * (contact.slideLoss + contact.support.D)) + ' мДж') +
+        row(
+          'Потери трения',
+          fmt(1000 * (contact.slideLoss + contact.support.D + (contact.cylinder?.D ?? 0))) + ' мДж',
+        ) +
         row('Скорость RMS', fmt(q.rms) + ' м/с')
       : contact
         ? row(
@@ -570,15 +585,28 @@ runner.worker.onmessage = ({ data }: MessageEvent<Reply>) => {
     play(false)
     el('status').textContent = 'Отказ шага'
     el('note').textContent = 'Шаг остановлен: ' + data.error
-  } else if (!running) display()
+    if (game.playing) game.fail('Расчёт остановлен · подробности в F8')
+  } else if (game.playing && outsideDesk(r)) game.fail('Верёвка вышла за рабочую зону')
+  else if (!running) display()
   else pump()
 }
+function outsideDesk(rope: Rope) {
+  for (let i = 0; i < rope.x.length; i += 3)
+    if (Math.abs(rope.x[i]) > 1.38 || Math.abs(rope.x[i + 2]) > 0.765 || rope.x[i + 1] > 1.5) return true
+  return false
+}
 runner.worker.onerror = (e) => {
+  if (game.playing) game.fail('Ошибка расчёта')
   play(false)
   el('status').textContent = 'Ошибка Worker'
   el('note').textContent = e.message
 }
 function frame(t: number) {
+  if (game.onTitle) {
+    prev = t
+    requestAnimationFrame(frame)
+    return
+  }
   if (running) {
     elapsed += Math.min(0.08, Math.max(0, (t - prev) / 1000)) * Number(input('speed').value)
     if (contact instanceof Manipulation) pump()
@@ -595,19 +623,21 @@ function frame(t: number) {
   }
   prev = t
   const drawStart = runner.inspect ? performance.now() : 0
-  if (frames % 3 === 0 || !running) display()
+  if (game.lab && (frames % 3 === 0 || !running)) display()
   hand.navigate()
   view.draw(r, input('points').checked, contact, input('showContacts').checked, input('normals').checked)
   hand.draw()
+  if (game.playing && contact instanceof Manipulation) game.hud(r, contact)
   if (runner.inspect) runner.drawMs += performance.now() - drawStart
   frames++
   if (t - then > 600) {
-    el('perf').textContent =
-      Math.round((frames * 1000) / (t - then)) +
-      ' FPS  /  ' +
-      fmt((steps * dt * 1000) / (t - then), 2) +
-      '× факт.' +
-      (contact instanceof Manipulation ? ' · Worker ' + Math.round(runner.stats.roundtrip) + ' мс' : '')
+    if (game.lab)
+      el('perf').textContent =
+        Math.round((frames * 1000) / (t - then)) +
+        ' FPS  /  ' +
+        fmt((steps * dt * 1000) / (t - then), 2) +
+        '× факт.' +
+        (contact instanceof Manipulation ? ' · Worker ' + Math.round(runner.stats.roundtrip) + ' мс' : '')
     frames = steps = 0
     then = t
   }
@@ -632,6 +662,7 @@ if (new URLSearchParams(location.search).has('inspect')) {
   Object.defineProperty(window, 'ropeTiming', {
     value: () => ({
       ticks: r.ticks,
+      stage: game.stage,
       events: runner.log?.events.length,
       side: hand.chosen,
       dragging: hand.moving,
@@ -669,7 +700,24 @@ if (new URLSearchParams(location.search).has('inspect')) {
     },
   })
 }
+const game = shell(
+  {
+    hand,
+    view,
+    play,
+    reset,
+    running: () => running,
+    state: () => ({ r, c: contact instanceof Manipulation ? contact : null }),
+    select(mode) {
+      input('scene').value = mode
+      input('scene').dispatchEvent(new Event('change'))
+    },
+  },
+  params.has('legacy'),
+)
 input('speed').value = '1'
 input('scene').value = id
-reset()
+if (game.lab) reset()
+else if (params.has('inspect') && params.has('workshop')) game.start('dual')
+else game.menu()
 requestAnimationFrame(frame)

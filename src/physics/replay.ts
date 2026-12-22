@@ -1,4 +1,4 @@
-import { bench, Manipulation } from './manipulation.ts'
+import { bench, Manipulation, twoHands } from './manipulation.ts'
 import { sceneC, type SelfScene } from './selfScenes.ts'
 import type { Rope } from './model.ts'
 import type { SelfContact } from './self.ts'
@@ -28,7 +28,7 @@ export function capture(r: Rope, c: SelfContact, id: string) {
           floor: hand.floorEnabled,
           staticMu: hand.support.staticMu,
           kineticMu: hand.support.kineticMu,
-          ...(hand.mode === 'dual' || hand.right
+          ...(twoHands(hand.mode) || hand.right
             ? {
                 dual: {
                   generation: { ...hand.generation },

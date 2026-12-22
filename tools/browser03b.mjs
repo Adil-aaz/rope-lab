@@ -7,7 +7,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 1366, height: 768 } })
   const errors = []
   page.on('pageerror', (err) => errors.push(String(err)))
-  await page.goto(pathToFileURL('dist/Rope-Lab-03E.html').href + '?legacy&inspect')
+  await page.goto(pathToFileURL('dist/Rope-04A.html').href + '?legacy&inspect')
   const read = () => page.evaluate(() => JSON.parse(window.ropeSnapshot().physics))
   const pause = async () => {
     if ((await page.innerText('#status')) === 'Расчёт') await page.click('#play')
@@ -73,7 +73,7 @@ try {
     pass: true,
   }
   console.log(result)
-  writeFileSync('results/validation-03b-03e.json', JSON.stringify(result, null, 2) + '\n')
+  writeFileSync('results/validation-03b-04a.json', JSON.stringify(result, null, 2) + '\n')
 } finally {
   await browser.close()
 }
