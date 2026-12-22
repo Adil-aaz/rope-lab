@@ -1,0 +1,29 @@
+{
+  "version": "159.0.4402.72",
+  "node": "v24.16.0",
+  "rows": [
+    {
+      "scenario": "hands",
+      "ticks": 3765,
+      "x": 0,
+      "v": 0,
+      "exactEdge": true,
+      "exactNode": true,
+      "nodeDigest": "6c7ff610dad44ae2",
+      "edgeDigest": "6c7ff610dad44ae2",
+      "ok": true
+    },
+    {
+      "scenario": "tension",
+      "ticks": 3945,
+      "x": 0,
+      "v": 0,
+      "exactEdge": true,
+      "exactNode": true,
+      "nodeDigest": "7c5b890a5e0a669c",
+      "edgeDigest": "7c5b890a5e0a669c",
+      "ok": true
+    }
+  ],
+  "errors": []
+}
