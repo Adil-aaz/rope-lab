@@ -1,3 +1,4 @@
+import { bendAngle } from './angle.ts'
 import type { Rope } from './model.ts'
 
 // Solve for vector displacements, not an angular
@@ -61,7 +62,7 @@ export class Bending {
         if (dot <= 0) throw Error('Degenerate hinge')
         continue
       }
-      const factor = (-k * Math.atan2(len, dot)) / len
+      const factor = (-k * bendAngle(len, dot)) / len
       const u = factor / (a * a + b * b + c * c),
         v = factor / (d * d + e * e + f * f)
       const p = u * (Y * c - Z * b),

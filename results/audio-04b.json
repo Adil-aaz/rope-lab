@@ -1,0 +1,641 @@
+{
+  "edge": "159.0.4402.72",
+  "hash": "c53bac1d58b943ed789441121e2a5f083a80b38244a024ab3d78134f1542538f",
+  "errors": [],
+  "external": [],
+  "checks": [
+    {
+      "name": "autoplay",
+      "ok": true
+    },
+    {
+      "name": "idle",
+      "ok": true
+    },
+    {
+      "name": "all processes",
+      "ok": true
+    },
+    {
+      "name": "stereo PCM",
+      "ok": true
+    },
+    {
+      "name": "camera pan",
+      "ok": true
+    },
+    {
+      "name": "steady load",
+      "ok": true
+    },
+    {
+      "name": "pause",
+      "ok": true
+    },
+    {
+      "name": "resume",
+      "ok": true
+    },
+    {
+      "name": "blur",
+      "ok": true
+    },
+    {
+      "name": "focus",
+      "ok": true
+    },
+    {
+      "name": "reuse",
+      "ok": true
+    },
+    {
+      "name": "A/D reset",
+      "ok": true
+    },
+    {
+      "name": "mute",
+      "ok": true
+    },
+    {
+      "name": "menu",
+      "ok": true
+    },
+    {
+      "name": "saved levels",
+      "ok": true
+    },
+    {
+      "name": "mass in lab",
+      "ok": true
+    },
+    {
+      "name": "developer",
+      "ok": true
+    },
+    {
+      "name": "hidden",
+      "ok": true
+    },
+    {
+      "name": "return to title",
+      "ok": true
+    },
+    {
+      "name": "offline",
+      "ok": true
+    }
+  ],
+  "idle": {
+    "state": "running",
+    "loaded": true,
+    "error": "",
+    "enabled": true,
+    "settings": {
+      "master": 0.84,
+      "rope": 0.85,
+      "enabled": true
+    },
+    "baseLatency": 0.01,
+    "peak": 0,
+    "nowPeak": 0,
+    "active": 0,
+    "maxVoices": 0,
+    "sources": 8,
+    "shots": 0,
+    "dropped": 0,
+    "counts": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "max": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "pan": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "categories": [],
+    "responses": 0,
+    "avgMs": 0,
+    "worstMs": 0,
+    "tick": 2673,
+    "tension": 7.840448304658656e-14,
+    "wood": 0,
+    "power": 0,
+    "pairs": 0,
+    "slip": 0,
+    "normal": 0,
+    "speed": 0
+  },
+  "lift": {
+    "state": "running",
+    "loaded": true,
+    "error": "",
+    "enabled": true,
+    "settings": {
+      "master": 0.84,
+      "rope": 0.85,
+      "enabled": true
+    },
+    "baseLatency": 0.01,
+    "peak": 0.36225980520248413,
+    "nowPeak": 0.00558570958673954,
+    "active": 2,
+    "maxVoices": 10,
+    "sources": 8,
+    "shots": 10,
+    "dropped": 0,
+    "counts": [
+      1,
+      53,
+      26,
+      34,
+      10,
+      32,
+      19,
+      61
+    ],
+    "max": [
+      0.540052910699018,
+      1,
+      1,
+      0.3905786920338015,
+      0.07159626739236095,
+      0.5714535674964766,
+      1,
+      1
+    ],
+    "pan": [
+      -0.8439329179115488,
+      -0.4589750179318455,
+      -0.42391921119230924,
+      -0.5715122491896671,
+      -0.5048594154427241,
+      -0.3920109494121714,
+      -0.5116284934063358,
+      -0.511364162416052
+    ],
+    "categories": [],
+    "responses": 43,
+    "avgMs": 19.811627906682187,
+    "worstMs": 33,
+    "tick": 2020,
+    "tension": 0.014701637758780344,
+    "wood": 0.0001413115599858332,
+    "power": 0.00019628742130399835,
+    "pairs": 3,
+    "slip": 0.031392490838604,
+    "normal": 0.07198227478367042,
+    "speed": 0.03435802285740847
+  },
+  "tie": {
+    "state": "running",
+    "loaded": true,
+    "error": "",
+    "enabled": true,
+    "settings": {
+      "master": 0.84,
+      "rope": 0.85,
+      "enabled": true
+    },
+    "baseLatency": 0.01,
+    "peak": 0.5424197316169739,
+    "nowPeak": 0.08165062963962555,
+    "active": 4,
+    "maxVoices": 14,
+    "sources": 8,
+    "shots": 111,
+    "dropped": 0,
+    "counts": [
+      7,
+      436,
+      361,
+      277,
+      310,
+      318,
+      124,
+      354
+    ],
+    "max": [
+      0.9258894571042231,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ],
+    "pan": [
+      0.7106102055084242,
+      0.4976761890777548,
+      0.023410482028621366,
+      0.6465370089679439,
+      -0.02368045105147085,
+      -0.023644613051592503,
+      0.5101479547503501,
+      0.5524894116266279
+    ],
+    "categories": [],
+    "responses": 231,
+    "avgMs": 18.435930736008146,
+    "worstMs": 32.600000001490116,
+    "tick": 10724,
+    "tension": 0.005547464075896718,
+    "wood": 0.1036447143934673,
+    "power": 0.000002090094080945623,
+    "pairs": 7,
+    "slip": 0.00015575376223824335,
+    "normal": 0.33811235875423634,
+    "speed": 1.6828572157061343
+  },
+  "demo": {
+    "peak": 0.6788880825042725,
+    "rate": 48000,
+    "rms": [
+      0.10016987527692935,
+      0.06158908805074401
+    ],
+    "first": 0.04614583333333333,
+    "duration": 7.872,
+    "hash": "fd8d46dd7d3c13017358285017d6342396ea85d8cc1a82ebf0e047de203dd781"
+  },
+  "front": {
+    "pan": -0.8439329179115488,
+    "pose": {
+      "center": [
+        0,
+        0.105,
+        0
+      ],
+      "dir": [
+        0.12479021338003815,
+        0.3605050608756658,
+        0.9243719509632456
+      ],
+      "span": 1.045,
+      "lens": "PerspectiveCamera"
+    },
+    "pcm": {
+      "peak": 0.20848292112350464,
+      "rate": 48000,
+      "rms": [
+        0.006685774897892822,
+        0.003457532797916934
+      ],
+      "first": 1.4354166666666666,
+      "duration": 1.856,
+      "hash": "812849db1543ab4e101e037e7078f2d97d508aebb8bdfcb01729e71d7c6946e6"
+    }
+  },
+  "rear": {
+    "pan": 0.8891160897166487,
+    "pose": {
+      "center": [
+        0,
+        0.105,
+        0
+      ],
+      "dir": [
+        -0.1235801067589698,
+        0.3605050608756658,
+        -0.9245345089808568
+      ],
+      "span": 1.045,
+      "lens": "PerspectiveCamera"
+    },
+    "pcm": {
+      "peak": 0.1736142933368683,
+      "rate": 48000,
+      "rms": [
+        0.004355726560243309,
+        0.006160069186232721
+      ],
+      "first": 1.4355416666666667,
+      "duration": 1.856,
+      "hash": "fbb4c5c8eddf0b9c17f1893f8a2c7b3f68e2f3120cc6a648396b4c03dd0af071"
+    }
+  },
+  "static": {
+    "state": "running",
+    "loaded": true,
+    "error": "",
+    "enabled": true,
+    "settings": {
+      "master": 0.84,
+      "rope": 0.85,
+      "enabled": true
+    },
+    "baseLatency": 0.01,
+    "peak": 0.21953542530536652,
+    "nowPeak": 0,
+    "active": 0,
+    "maxVoices": 8,
+    "sources": 8,
+    "shots": 5,
+    "dropped": 0,
+    "counts": [
+      2,
+      9,
+      0,
+      14,
+      0,
+      15,
+      3,
+      8
+    ],
+    "max": [
+      0.540052910699018,
+      0.5400157347353702,
+      0,
+      1,
+      0,
+      1,
+      0.5974652994727156,
+      0.46528653877836545
+    ],
+    "pan": [
+      0.8892780449858444,
+      -0.48984708881972255,
+      0.023410482028621366,
+      -0.8471159866719865,
+      -0.02368045105147085,
+      -0.8477687806979124,
+      0.4919489607813564,
+      0.6836863486690408
+    ],
+    "categories": [],
+    "responses": 12,
+    "avgMs": 21.058333333271246,
+    "worstMs": 30.699999999254942,
+    "tick": 4700,
+    "tension": 2.1693432569436077,
+    "wood": 0,
+    "power": 0,
+    "pairs": 0,
+    "slip": 0,
+    "normal": 0,
+    "speed": 0.0044614267952098035
+  },
+  "paused": {
+    "state": "running",
+    "loaded": true,
+    "error": "",
+    "enabled": false,
+    "settings": {
+      "master": 0.84,
+      "rope": 0.85,
+      "enabled": true
+    },
+    "baseLatency": 0.01,
+    "peak": 0.4268292188644409,
+    "nowPeak": 0,
+    "active": 0,
+    "maxVoices": 11,
+    "sources": 8,
+    "shots": 17,
+    "dropped": 0,
+    "counts": [
+      2,
+      63,
+      25,
+      39,
+      13,
+      45,
+      10,
+      57
+    ],
+    "max": [
+      0.5966336875843354,
+      1,
+      0.5955665692817503,
+      1,
+      0.5275016708925542,
+      1,
+      0.278638512534264,
+      1
+    ],
+    "pan": [
+      0.6963762035360064,
+      -0.13971669609645984,
+      -0.36761727562959384,
+      -0.3555700720628279,
+      -0.36761727562959384,
+      -0.36761727562959384,
+      -0.20475091503615847,
+      -0.13071402006200944
+    ],
+    "categories": [],
+    "responses": 40,
+    "avgMs": 20.650000000186264,
+    "worstMs": 32.19999999925494,
+    "tick": 1896
+  },
+  "blurred": {
+    "state": "running",
+    "loaded": true,
+    "error": "",
+    "enabled": false,
+    "settings": {
+      "master": 0.84,
+      "rope": 0.85,
+      "enabled": true
+    },
+    "baseLatency": 0.01,
+    "peak": 0.4268292188644409,
+    "nowPeak": 0,
+    "active": 0,
+    "maxVoices": 11,
+    "sources": 8,
+    "shots": 26,
+    "dropped": 0,
+    "counts": [
+      2,
+      89,
+      35,
+      61,
+      22,
+      67,
+      22,
+      83
+    ],
+    "max": [
+      0.5966336875843354,
+      1,
+      1,
+      1,
+      0.8283454897995646,
+      1,
+      0.43430439908091234,
+      1
+    ],
+    "pan": [
+      0.6963762035360064,
+      -0.7284592696949063,
+      -0.660334991827983,
+      -0.6315948807362697,
+      -0.6603090579219435,
+      -0.6584018874178905,
+      -0.5948433375277562,
+      -0.794089747058936
+    ],
+    "categories": [],
+    "responses": 56,
+    "avgMs": 20.66071428584733,
+    "worstMs": 32.19999999925494,
+    "tick": 2681
+  },
+  "reset": [
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8
+  ],
+  "materials": [
+    {
+      "length": 1.44,
+      "mass": 0.17568,
+      "diameter": 0.012,
+      "EA": 900,
+      "EI": 0.00001,
+      "revision": 401,
+      "gripK": 230,
+      "refineTicks": 8
+    },
+    {
+      "length": 1.44,
+      "mass": 0.1,
+      "diameter": 0.012,
+      "EA": 150,
+      "EI": 0.00001
+    }
+  ],
+  "menu": {
+    "state": "running",
+    "loaded": true,
+    "error": "",
+    "enabled": false,
+    "settings": {
+      "master": 0.35,
+      "rope": 0.47,
+      "enabled": false
+    },
+    "baseLatency": 0.01,
+    "peak": 0,
+    "nowPeak": 0,
+    "active": 0,
+    "maxVoices": 0,
+    "sources": 8,
+    "shots": 0,
+    "dropped": 0,
+    "counts": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "max": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "pan": [
+      0.6963762035360064,
+      -0.8035696644808531,
+      -0.6989345486369176,
+      -0.7699573461485453,
+      -0.6989345486369176,
+      -0.6989345486369176,
+      -0.7910461909883161,
+      -0.7833879653711003
+    ],
+    "categories": [],
+    "responses": 0,
+    "avgMs": 0,
+    "worstMs": 0,
+    "tick": -1
+  },
+  "saved": {
+    "state": "idle",
+    "loaded": false,
+    "error": "",
+    "enabled": false,
+    "settings": {
+      "master": 0.35,
+      "rope": 0.47,
+      "enabled": false
+    },
+    "peak": 0,
+    "nowPeak": 0,
+    "active": 0,
+    "maxVoices": 0,
+    "sources": 0,
+    "shots": 0,
+    "dropped": 0,
+    "counts": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "max": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "pan": [],
+    "categories": [],
+    "responses": 0,
+    "avgMs": 0,
+    "worstMs": 0,
+    "tick": -1
+  },
+  "debug": "running · 0 гол. · пик 0.000 · пропуск 0\n—\nT 0.000 Н · N 0.000 Н · 0 пар\nСтол 0.000 Вт · трение 0.000 Вт · 0.000 м/с\n",
+  "materialLabel": "04B · Полиэстер / 1,44 м / 175,68 г",
+  "status": "PASS"
+}

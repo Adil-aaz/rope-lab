@@ -1,0 +1,120 @@
+{
+  "browser": "159.0.4402.72",
+  "layout": [
+    {
+      "width": 1366,
+      "visible": true,
+      "overflow": 0
+    },
+    {
+      "width": 936,
+      "visible": true,
+      "overflow": 0
+    },
+    {
+      "width": 393,
+      "visible": true,
+      "overflow": 0
+    },
+    {
+      "width": 320,
+      "visible": true,
+      "overflow": 0
+    }
+  ],
+  "profiles": [
+    {
+      "profile": "Standard",
+      "length": 1.44,
+      "mass": 0.1,
+      "diameter": 0.012,
+      "EA": 100,
+      "EI": 0.0001
+    },
+    {
+      "profile": "Stiff",
+      "length": 1.44,
+      "mass": 0.1,
+      "diameter": 0.012,
+      "EA": 200,
+      "EI": 0.0003
+    },
+    {
+      "profile": "Flexible",
+      "length": 1.44,
+      "mass": 0.1,
+      "diameter": 0.012,
+      "EA": 150,
+      "EI": 0.00001
+    }
+  ],
+  "runs": [
+    {
+      "id": "hanging",
+      "fps": 60.0452105114439,
+      "rate": 1.011791231044551,
+      "pairs": 0,
+      "t": 1.5817708333333333,
+      "normal": 0,
+      "force": 0,
+      "u": 96
+    },
+    {
+      "id": "loose",
+      "fps": 60.0452105114439,
+      "rate": 0.5467351888480737,
+      "pairs": 22,
+      "t": 0.8765625,
+      "normal": 0.17135660463521818,
+      "force": 0,
+      "u": 96
+    },
+    {
+      "id": "turns",
+      "fps": 60.0452105114439,
+      "rate": 0.240622350946595,
+      "pairs": 89,
+      "t": 0.42916666666666664,
+      "normal": 0.8878465137916273,
+      "force": 0,
+      "u": 96
+    },
+    {
+      "id": "bundle",
+      "fps": 60.04521051144397,
+      "rate": 1.0195176368088925,
+      "pairs": 6,
+      "t": 1.5833333333333333,
+      "normal": 0.25839361513801296,
+      "force": 0,
+      "u": 96
+    },
+    {
+      "id": "tension",
+      "fps": 60.04945249028612,
+      "rate": 0.8293594725067703,
+      "pairs": 19,
+      "t": 2.869270833333333,
+      "normal": 7.896748809720972,
+      "force": 1.5,
+      "u": 96
+    },
+    {
+      "id": "relax",
+      "fps": 60.04945249028612,
+      "rate": 0.3811962792888261,
+      "pairs": 13,
+      "t": 3.1276041666666665,
+      "normal": 0.8647837831556767,
+      "force": 0,
+      "u": 96
+    }
+  ],
+  "journal": {
+    "events": 29,
+    "ticks": 1907,
+    "delta": 0
+  },
+  "errors": [],
+  "status": "PASS"
+}

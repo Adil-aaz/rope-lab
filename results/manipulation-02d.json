@@ -1,0 +1,368 @@
+{
+  "n": 96,
+  "tests": {
+    "D01": {
+      "dx": 0,
+      "dv": 0,
+      "first": 0.000019131734207274886,
+      "pass": true
+    },
+    "D02": {
+      "rise": 0.17389918198805981,
+      "depth": 0.0707559705876883,
+      "neighbor": 0.12201133788596723,
+      "pass": true
+    },
+    "D03": {
+      "left": 0.1498009253828369,
+      "middle": 0.18235923191007622,
+      "right": 0.1469702751222211,
+      "pass": true
+    },
+    "D04": {
+      "speed": 1.244960847444475,
+      "dxRelease": 0,
+      "dvRelease": 0,
+      "jump": 0,
+      "along": 0.0006177691979906335,
+      "pass": true
+    },
+    "D05": {
+      "drift": 0,
+      "lift": 0.15488285948592115,
+      "pass": true
+    },
+    "D06": {
+      "held": 0,
+      "fall": 0.2447954175669827,
+      "mass": 1,
+      "pass": true
+    },
+    "D07": {
+      "front": {
+        "height": 0.11219386355306529,
+        "clearance": 0.0912143638134744,
+        "inside": true
+      },
+      "back": {
+        "height": -0.11611192474953733,
+        "clearance": 0.07594642730799185,
+        "inside": true
+      },
+      "cross": 0.08656846312482684,
+      "when": 0.8468749999999999,
+      "tail": 0.012016896177172255,
+      "pass": true
+    },
+    "D08": {
+      "simultaneous": 540,
+      "stick": 358,
+      "slide": 540,
+      "solidLoss": 0.010832061365783331,
+      "selfLoss": 0.0002736415419496204,
+      "control": 0,
+      "pass": true
+    },
+    "D09": {
+      "spike": 0,
+      "growth": 0,
+      "pass": true
+    },
+    "D10": {
+      "seconds": 1.25,
+      "rest": 0,
+      "rebound": 0,
+      "pass": true
+    }
+  },
+  "runs": {
+    "end": {
+      "ticks": 2802,
+      "jumpAt": {
+        "tick": 919,
+        "node": 96,
+        "contact": true,
+        "held": false,
+        "before": [
+          -0.3976746365302066,
+          -3.781119235978173,
+          1.3886544690664961
+        ],
+        "after": [
+          0,
+          0,
+          0
+        ]
+      },
+      "checked": 12510930,
+      "overlaps": 0,
+      "missed": 0,
+      "valid": true,
+      "peakStrain": 0.009857647037663009,
+      "peakSpeed": 5.280327538198023,
+      "speedJump": 4.047637462481286,
+      "maxTravel": 0.0027530368464269,
+      "selfDepth": 0,
+      "solidDepth": 9.913077303469464e-15,
+      "bound": 0.01137149014519275,
+      "minFloor": 0.005999999999990087,
+      "maxExcess": 0,
+      "totalWork": 0.029521805649699518,
+      "growth": 0,
+      "simultaneous": 0,
+      "retries": 0,
+      "hits": 0,
+      "stick": 2740,
+      "slide": 1185,
+      "selfLoss": 0,
+      "solidLoss": 0.004789037122986094
+    },
+    "middle": {
+      "ticks": 600,
+      "jumpAt": {
+        "tick": 477,
+        "node": 66,
+        "contact": true,
+        "held": true,
+        "before": [
+          -0.36773302414983783,
+          -0.39221598472668806,
+          0.11629641422380499
+        ],
+        "after": [
+          -0.29612397353004,
+          -0.03776919658629211,
+          0.08328856489852715
+        ]
+      },
+      "checked": 2679000,
+      "overlaps": 0,
+      "missed": 0,
+      "valid": true,
+      "peakStrain": 0.007242182086081517,
+      "peakSpeed": 1.334948746577818,
+      "speedJump": 0.363111415230631,
+      "maxTravel": 0.0006960104389043892,
+      "selfDepth": 0,
+      "solidDepth": 9.95904747558285e-15,
+      "bound": 0.011679279492714271,
+      "minFloor": 0.005999999999990041,
+      "maxExcess": 0,
+      "totalWork": 0.08238857957918659,
+      "growth": 0,
+      "simultaneous": 0,
+      "retries": 0,
+      "hits": 0,
+      "stick": 85,
+      "slide": 600,
+      "selfLoss": 0,
+      "solidLoss": 0.021698176406181127
+    },
+    "anchors": {
+      "ticks": 640,
+      "jumpAt": {
+        "tick": 4,
+        "node": 48,
+        "contact": false,
+        "held": true,
+        "before": [
+          -7.543855427802139e-20,
+          0.12865240182711712,
+          0.03480701069495083
+        ],
+        "after": [
+          -4.3615335003574197e-20,
+          0.1849567946516696,
+          0.04960280761083367
+        ]
+      },
+      "checked": 2857600,
+      "overlaps": 0,
+      "missed": 0,
+      "valid": true,
+      "peakStrain": 0.008013493544509531,
+      "peakSpeed": 1.2960242779595252,
+      "speedJump": 0.058215979401858076,
+      "maxTravel": 0.0006757161492872119,
+      "selfDepth": 0,
+      "solidDepth": 9.640725717741105e-15,
+      "bound": 0.011680471209912401,
+      "minFloor": 0.005999999999990359,
+      "maxExcess": 0,
+      "totalWork": 0.07982874100014592,
+      "growth": 0,
+      "simultaneous": 0,
+      "retries": 0,
+      "hits": 0,
+      "stick": 53,
+      "slide": 640,
+      "selfLoss": 0,
+      "solidLoss": 0.012786177347279671
+    },
+    "lock": {
+      "ticks": 1312,
+      "jumpAt": {
+        "tick": 1232,
+        "node": 96,
+        "contact": true,
+        "held": false,
+        "before": [
+          -0.6299036591608679,
+          -1.938514589701851,
+          1.2374931068083546
+        ],
+        "after": [
+          -0.3486484782149413,
+          0,
+          0.37301873051072504
+        ]
+      },
+      "checked": 5858080,
+      "overlaps": 0,
+      "missed": 0,
+      "valid": true,
+      "peakStrain": 0.007794432670293672,
+      "peakSpeed": 2.670332878265723,
+      "speedJump": 2.1410883303990604,
+      "maxTravel": 0.0013922478772215579,
+      "selfDepth": 0,
+      "solidDepth": 8.261620554339544e-15,
+      "bound": 0.0116168690208839,
+      "minFloor": 0.0059999999999917385,
+      "maxExcess": 0,
+      "totalWork": 0.03858336958201504,
+      "growth": 0,
+      "simultaneous": 0,
+      "retries": 0,
+      "hits": 0,
+      "stick": 1255,
+      "slide": 1312,
+      "selfLoss": 0,
+      "solidLoss": 0.007225493193262952
+    },
+    "thread": {
+      "ticks": 2000,
+      "jumpAt": {
+        "tick": 1448,
+        "node": 77,
+        "contact": true,
+        "held": true,
+        "before": [
+          -1.1604702407731333,
+          -0.33388776718675994,
+          0.05969780124448342
+        ],
+        "after": [
+          -1.1168572454344636,
+          -0.004213776429628494,
+          0.0660357156639687
+        ]
+      },
+      "checked": 8930000,
+      "overlaps": 90,
+      "missed": 0,
+      "valid": true,
+      "peakStrain": 0.005717274372652903,
+      "peakSpeed": 1.5298881738114143,
+      "speedJump": 0.33260667868119054,
+      "maxTravel": 0.0007976472070997564,
+      "selfDepth": 2.702584658495488e-7,
+      "solidDepth": 9.707512571566213e-15,
+      "bound": 0.01167277854381749,
+      "minFloor": 0.005999999999990293,
+      "maxExcess": 0,
+      "totalWork": 0.10171119582856124,
+      "growth": 0,
+      "simultaneous": 590,
+      "retries": 0,
+      "hits": 590,
+      "stick": 167,
+      "slide": 2000,
+      "selfLoss": 0.0022709678578583816,
+      "solidLoss": 0.01472982404604867
+    },
+    "table": {
+      "ticks": 540,
+      "jumpAt": {
+        "tick": 95,
+        "node": 27,
+        "contact": true,
+        "held": true,
+        "before": [
+          0.14916000239320748,
+          -0.49407074278930796,
+          0.11373490595319151
+        ],
+        "after": [
+          0,
+          -0.013719603555695882,
+          0
+        ]
+      },
+      "checked": 2411100,
+      "overlaps": 540,
+      "missed": 0,
+      "valid": true,
+      "peakStrain": 0.004650610589886028,
+      "peakSpeed": 1.4853469234890366,
+      "speedJump": 0.5156758207528757,
+      "maxTravel": 0.000774424461458247,
+      "selfDepth": 0.0000029722977745328533,
+      "solidDepth": 9.661335342858735e-9,
+      "bound": 0.011674342240721534,
+      "minFloor": 0.005999990338664657,
+      "maxExcess": 0,
+      "totalWork": 0.03580938076593535,
+      "growth": 0,
+      "simultaneous": 540,
+      "retries": 0,
+      "hits": 540,
+      "stick": 358,
+      "slide": 540,
+      "selfLoss": 0.0002736415419496204,
+      "solidLoss": 0.010832061365783331
+    },
+    "smooth": {
+      "ticks": 540,
+      "jumpAt": {
+        "tick": 87,
+        "node": 36,
+        "contact": true,
+        "held": true,
+        "before": [
+          0.3712413122362183,
+          -0.48838859285699665,
+          0.2748062928266404
+        ],
+        "after": [
+          0.3794861878177893,
+          -0.023355643017114937,
+          0.2834801031592292
+        ]
+      },
+      "checked": 2411100,
+      "overlaps": 544,
+      "missed": 0,
+      "valid": true,
+      "peakStrain": 0.004691602836663256,
+      "peakSpeed": 1.476877769214941,
+      "speedJump": 0.4651869058731374,
+      "maxTravel": 0.0007700088464029324,
+      "selfDepth": 0.0000046623800595505666,
+      "solidDepth": 3.9523072314917584e-14,
+      "bound": 0.01167463431446404,
+      "minFloor": 0.005999999999960477,
+      "maxExcess": 0,
+      "totalWork": 0.03158061312914941,
+      "growth": 0,
+      "simultaneous": 540,
+      "retries": 0,
+      "hits": 540,
+      "stick": 0,
+      "slide": 0,
+      "selfLoss": 0,
+      "solidLoss": 0
+    }
+  },
+  "pass": true
+}

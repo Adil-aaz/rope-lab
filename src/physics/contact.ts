@@ -11,6 +11,7 @@ export class Support extends Hit {
 // Each projected normal correction supplies a nonnegative Coulomb budget.
 // A vertex is registered once. Interior edge contacts have their own rows.
 export class Contact {
+  floorEnabled = true
   surface: Surface
   staticMu: number
   kineticMu: number
@@ -94,17 +95,20 @@ export class Contact {
     row.copy(f)
     row.first = i
   }
+  clear() {
+    this.budgets.fill(0)
+    this.tangents.fill(0)
+    for (const f of this.active) f.lambda = 0
+    this.active.length = 0
+    this.traction = this.load = this.count = this.stuck = this.sliding = this.interior = 0
+  }
   project(r: Rope, pass: number) {
     const { x, n, mat } = r,
       s = this.surface,
       rad = mat.diameter * 0.5
-    if (!pass) {
-      this.budgets.fill(0)
-      this.tangents.fill(0)
-      for (const f of this.active) f.lambda = 0
-      this.active.length = 0
-      this.traction = this.load = this.count = this.stuck = this.sliding = this.interior = 0
-    }
+    if (!pass) this.clear()
+    if (!this.floorEnabled && s.kind === 'floor') return
+    if (s.kind === 'floor' && !s.Q) return this.plane(r, rad, pass === passes - 1)
     const { nodes, inside } = this.queries
     for (let i = 0; i <= n; i++) {
       const j = i * 3,
@@ -121,7 +125,29 @@ export class Contact {
     }
     this.friction(r, pass === passes - 1)
   }
-  friction(r: Rope, final: boolean) {
+  // Each horizontal support has one scalar multiplier, no shared endpoints.
+  // Remove its previous correction before reprojecting, including unloading.
+  plane(r: Rope, rad: number, final: boolean) {
+    const { x, w, n } = r,
+      { budgets: B, rows, active } = this
+    active.length = 0
+    for (let i = 0, j = 1; i <= n; i++, j += 3) {
+      if (B[j]) {
+        x[j] -= w[i] * B[j]
+        B[j] = rows[i].lambda = 0
+      }
+      if (x[j] >= rad - 1e-14) continue
+      if (!w[i]) throw Error('Fixed support penetrates obstacle')
+      const f = rows[i]
+      f.set(x[j], 0, 1, 0)
+      f.first = i
+      B[j] = f.lambda = (rad - x[j]) / w[i]
+      x[j] += w[i] * B[j]
+      active.push(f)
+    }
+    this.friction(r, final, true)
+  }
+  friction(r: Rope, final: boolean, plane = false) {
     const { x, old, w, h } = r
     const { budgets: B, tangents: T } = this
     if (final) {
@@ -133,10 +159,18 @@ export class Contact {
     }
     if (this.staticMu === 0) return
     for (let i = 0; i <= r.n; i++) {
-      const j = 3 * i,
-        W = w[i],
+      const j = 3 * i
+      if (!B[j + 1] && (plane || (!B[j] && !B[j + 2])) && !T[j] && !T[j + 1] && !T[j + 2]) continue
+      const W = w[i],
         L = Math.sqrt(B[j] ** 2 + B[j + 1] ** 2 + B[j + 2] ** 2)
-      if (!L || !W) continue
+      if (!L || !W) {
+        if (T[j] || T[j + 1] || T[j + 2])
+          for (let k = j; k < j + 3; k++) {
+            x[k] -= W * T[k]
+            T[k] = 0
+          }
+        continue
+      }
       const X = x[j] - old[j] - W * T[j],
         Y = x[j + 1] - old[j + 1] - W * T[j + 1],
         Z = x[j + 2] - old[j + 2] - W * T[j + 2]
@@ -178,7 +212,8 @@ export class Contact {
       throw Error('Expected XPBD-block with matching free hinges')
     const { x, v, h, mat, ticks, time, lost } = r,
       rad = mat.diameter / 2
-    if (!ticks && this.queries.minimum(this.surface, x) < 0.95 * rad)
+    const disabled = !this.floorEnabled && this.surface.kind === 'floor'
+    if (!disabled && !ticks && this.queries.minimum(this.surface, x) < 0.95 * rad)
       throw Error('Initial overlap outside contact tolerance')
     this.history.set(x)
     this.vel.set(v)
@@ -213,7 +248,7 @@ export class Contact {
             (x[j] - r.old[j]) ** 2 + (x[j + 1] - r.old[j + 1]) ** 2 + (x[j + 2] - r.old[j + 2]) ** 2,
           )
         travel = Math.max(travel, Math.sqrt(d))
-        const gap = this.queries.minimum(this.surface, x) - rad
+        const gap = disabled ? Infinity : this.queries.minimum(this.surface, x) - rad
         depth = Math.max(depth, -gap)
         this.minGap = gap
         if (!(travel <= 0.5 * rad && depth <= 0.05 * rad)) {

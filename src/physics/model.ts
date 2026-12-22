@@ -1,3 +1,4 @@
+import { bendAngle } from './angle.ts'
 export type Method = 'PBD' | 'XPBD' | 'XPBD-block'
 export const material = Object.freeze({
   length: 1.44,
@@ -6,7 +7,11 @@ export const material = Object.freeze({
   EI: 0.0001,
   diameter: 0.012,
 }) // SI. Synthetic test profile, not measured nylon.
-export type Material = { [K in keyof typeof material]: number }
+export type Material = { [K in keyof typeof material]: number } & {
+  revision?: number
+  gripK?: number
+  refineTicks?: number
+}
 export const dt = 1 / 1920,
   passes = 4
 export const grids = [96, 192, 384] as const
@@ -175,7 +180,7 @@ function angles(r: Rope, dir: number) {
       Z = ax * by - ay * bx
     const len = Math.sqrt(X * X + Y * Y + Z * Z),
       dot = ax * bx + ay * by + az * bz
-    let theta = Math.atan2(len, dot)
+    let theta = bendAngle(len, dot)
     if (len === 0) {
       if (dot <= 0) throw Error('Degenerate angle')
       if (s[i] === 0 && !block) continue

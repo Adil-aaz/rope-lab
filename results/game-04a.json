@@ -1,0 +1,164 @@
+{
+  "edge": "159.0.4402.72",
+  "sha256": "06b0b361e36ce377279e58efe5e91afe6348d729fd213abe67036930f89b53ab",
+  "offline": true,
+  "external": [],
+  "errors": [],
+  "runs": [
+    {
+      "width": 1366,
+      "height": 768,
+      "shots": [
+        "01-menu",
+        "03-work",
+        "02-workshop",
+        "04-braid",
+        "05-dual",
+        "06-top",
+        "07-help",
+        "08-developer",
+        "10-post",
+        "11-loop",
+        "09-settings"
+      ],
+      "tutorial": [
+        1,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "exports": [
+        "recording",
+        "diagnose",
+        "rejectLog"
+      ],
+      "keys": [
+        "1",
+        "3",
+        "4",
+        "f",
+        "o",
+        "Home"
+      ],
+      "checks": [
+        "straight start without grips, hidden developer mode",
+        "pause, resume, menu, continue, Tab, Q/E, RMB, Shift wheel, Space+D, invariant goals, R, regrip, Esc"
+      ],
+      "depth": "R · Глубина -8 мм   ·   Высота 128 мм",
+      "exportDeltaM": 0,
+      "loop": {
+        "ticks": 5423,
+        "stage": 0,
+        "events": 19,
+        "side": "Left",
+        "dragging": false,
+        "endPoint": [
+          -0.34290667939728064,
+          0.16623322852357944,
+          -0.07101440060470993
+        ],
+        "drawMs": 215.39999997615814,
+        "maxDebt": 0.1,
+        "pending": false,
+        "moving": false,
+        "batches": 204,
+        "ms": 1188.7999999783933,
+        "roundtrip": 2.5,
+        "acceptedSubsteps": 5423,
+        "rejectedAttempts": 0
+      },
+      "fullscreen": true,
+      "settings": [
+        0,
+        2,
+        "1.1",
+        "0.9",
+        false
+      ]
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "shots": [
+        "01-menu",
+        "03-work",
+        "02-workshop",
+        "04-braid",
+        "05-dual",
+        "06-top",
+        "07-help",
+        "08-developer",
+        "10-post",
+        "11-loop",
+        "09-settings"
+      ],
+      "tutorial": [
+        1,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "exports": [
+        "recording",
+        "diagnose",
+        "rejectLog"
+      ],
+      "keys": [
+        "1",
+        "3",
+        "4",
+        "f",
+        "o",
+        "Home"
+      ],
+      "checks": [
+        "straight start without grips, hidden developer mode",
+        "pause, resume, menu, continue, Tab, Q/E, RMB, Shift wheel, Space+D, invariant goals, R, regrip, Esc"
+      ],
+      "depth": "R · Глубина -8 мм   ·   Высота 94 мм",
+      "exportDeltaM": 0,
+      "loop": {
+        "ticks": 5423,
+        "stage": 0,
+        "events": 19,
+        "side": "Left",
+        "dragging": false,
+        "endPoint": [
+          -0.34290667939728064,
+          0.16623322852357944,
+          -0.07101440060470993
+        ],
+        "drawMs": 292.49999997764826,
+        "maxDebt": 0.1,
+        "pending": false,
+        "moving": false,
+        "batches": 218,
+        "ms": 1411.599999986589,
+        "roundtrip": 5.199999999254942,
+        "acceptedSubsteps": 5423,
+        "rejectedAttempts": 0
+      },
+      "fullscreen": true,
+      "settings": [
+        0,
+        2,
+        "1.1",
+        "0.9",
+        false
+      ]
+    }
+  ],
+  "status": "PASS"
+}

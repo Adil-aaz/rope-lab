@@ -10,4 +10,14 @@ const page = read('dist/index.html')
     /<link rel="stylesheet" crossorigin href="([^"]+)">/,
     (_, file) => '<style>' + read('dist' + file) + '</style>',
   )
-writeFileSync('dist/Rope-Lab-02B.html', page + '\n<!--\n' + read('node_modules/three/LICENSE') + '\n-->\n')
+const notice = read('src/physics/angle.ts').split('*/')[0].slice(2)
+writeFileSync(
+  'dist/Rope-04B.html',
+  page +
+    '\n<!--\n' +
+    'Rope pull 2.wav by Huggy13ear (CC BY 4.0). https://freesound.org/people/Huggy13ear/sounds/138958/ https://creativecommons.org/licenses/by/4.0/ HQ preview cut, filtered, layered and pitch varied.\n' +
+    notice +
+    '\n' +
+    read('node_modules/three/LICENSE') +
+    '\n-->\n',
+)

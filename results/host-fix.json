@@ -1,0 +1,14 @@
+{
+  "CPU": "Intel(R) Core(TM) i7-8750H CPU @ 2.20GHz",
+  "Logical": 12,
+  "RAMkB": 16620592,
+  "FreeRAMkB": 7042932,
+  "OS": "Майкрософт Windows 11 Домашняя",
+  "Build": "26300",
+  "MHz": 2208,
+  "MaxMHz": 2208,
+  "LoadPercent": 49,
+  "Power": "GUID схемы питания: 381b4222-f694-41f0-9685-ff5bb260df2e  (Сбалансированная)",
+  "ACPIdecikelvin": null,
+  "Time": "2026-12-22T15:40:23.5586596+05:00"
+}

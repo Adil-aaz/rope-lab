@@ -1,0 +1,38 @@
+{
+  "node": "v24.16.0",
+  "runs": [
+    {
+      "id": "R01",
+      "files": [
+        "tests/analytical.test.ts",
+        "tests/audit.test.mjs",
+        "tests/camera.test.ts",
+        "tests/contact.test.ts",
+        "tests/core.test.ts",
+        "tests/dual.test.mjs",
+        "tests/fix.test.mjs",
+        "tests/game.test.mjs",
+        "tests/knot.test.mjs",
+        "tests/manipulation.test.ts",
+        "tests/material.test.mjs",
+        "tests/self.test.ts"
+      ],
+      "pass": 143,
+      "fail": 0,
+      "tests": 143,
+      "skipped": 0,
+      "status": "PASS"
+    },
+    {
+      "id": "R02",
+      "files": [
+        "tests/feel.test.mjs"
+      ],
+      "pass": 8,
+      "fail": 0,
+      "tests": 8,
+      "skipped": 0,
+      "status": "PASS"
+    }
+  ]
+}

@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Rope Lab · Физический стенд</title>
+    <title>ROPE — The Art of Tying</title>
     <link rel="stylesheet" href="/src/style.css" />
   </head>
-  <body>
+  <body class="game menu">
     <header>
       <div class="brand">
         <svg
@@ -21,25 +21,96 @@
         </svg>
         ROPE LAB
       </div>
-      <span class="subtitle">Физический стенд</span>
+      <div id="cameraPanel" role="group" aria-label="Управление камерой">
+        <div class="angles">
+          <button id="three" title="Перспектива в три четверти">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-linejoin="round"
+              stroke-width="1.5"
+            >
+              <path d="M3 7l9-5 9 5v10l-9 5-9-5z" fill="currentColor" opacity=".18" />
+              <path d="M3 7l9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5M12 12v10" /></svg
+            >3D
+          </button>
+          <button id="top" title="Вид сверху">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-linejoin="round"
+              stroke-width="1.5"
+            >
+              <path d="M3 7l9-5 9 5-9 5z" fill="currentColor" opacity=".65" />
+              <path d="M3 7l9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5M12 12v10" /></svg
+            >Сверху
+          </button>
+          <button id="front" title="Вид спереди">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-linejoin="round"
+              stroke-width="1.5"
+            >
+              <path d="M3 7l9 5v10l-9-5z" fill="currentColor" opacity=".65" />
+              <path d="M3 7l9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5M12 12v10" /></svg
+            >Спереди
+          </button>
+          <button id="side" title="Вид сбоку">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-linejoin="round"
+              stroke-width="1.5"
+            >
+              <path d="M21 7l-9 5v10l9-5z" fill="currentColor" opacity=".65" />
+              <path d="M3 7l9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5M12 12v10" /></svg
+            >Сбоку
+          </button>
+        </div>
+        <div class="lenses">
+          <button id="projection" title="Переключить перспективу и ортографию">Перспектива</button>
+          <button id="focus" title="Фокус на верёвке">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+              <path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5" />
+              <circle cx="12" cy="12" r="3.5" /></svg
+            >Фокус на верёвке
+          </button>
+          <button id="home" title="Исходный ракурс" aria-label="Исходный ракурс">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M3 11l9-8 9 8M6 9v11h4v-6h4v6h4V9" />
+            </svg>
+          </button>
+        </div>
+      </div>
       <div class="live"><b></b><span id="status">Расчёт</span></div>
-      <div class="tag">02B</div>
+      <div class="tag">04B</div>
     </header>
     <main>
       <section class="viewport">
         <div id="view"></div>
+        <div id="handles" hidden>
+          <span id="endA">A</span><span id="endB">B</span> <span id="selected" hidden></span
+          ><span id="aim" hidden></span>
+        </div>
+        <div id="markersLR" hidden></div>
         <div class="overlay">
           <div class="eyebrow" id="code">3D / ОБЗОР</div>
           <h1 id="title"></h1>
           <div id="note"></div>
         </div>
-        <button id="home" title="Исходный ракурс" aria-label="Исходный ракурс">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
-            <path d="M3 9V3h6m6 0h6v6m0 6v6h-6M9 21H3v-6" />
-            <circle cx="12" cy="12" r="4" />
-          </svg>
-        </button>
-        <div class="legend">
+        <canvas id="compass" width="192" height="192" aria-label="Ориентация осей XYZ"></canvas>
+        <div id="hint">
+          <span><b>ЛКМ</b> вращать</span><span><b>ПКМ</b> сдвиг</span><span><b>Колесо</b> масштаб</span
+          ><span><b>Alt + ЛКМ</b> к точке</span>
+          <span id="grabHint"><b>Захват + колесо</b> глубина</span>
+        </div>
+        <div id="dualHint"><b>ПКМ</b> обзор　 <b>Колесо</b> глубина при захвате　 <b>Shift</b> точнее</div>
+        <div class="legend" id="legend">
           <span><i></i>Ось</span><span><i></i>Растяжение</span><span id="contactLegend"><i></i>Контакт</span
           ><span><i></i>Частицы</span>
         </div>
@@ -63,6 +134,28 @@
       <aside>
         <div class="eyebrow">Параметры опыта</div>
         <select aria-label="Сценарий" id="scene">
+          <option value="dual">Free Rope — Dual Grip</option>
+          <option value="bollard">Верёвка и стойка</option>
+          <optgroup label="03C · Материал и витки">
+            <option value="hands">Свободная верёвка</option>
+            <option value="hanging">Свободное свисание</option>
+            <option value="loose">Свободная петля</option>
+            <option value="turns">Три витка</option>
+            <option value="bundle">Плотный пучок</option>
+            <option value="tension">Пучок под натяжением</option>
+            <option value="relax">Пучок после разгрузки</option>
+          </optgroup>
+          <optgroup label="02D · Управление">
+            <option value="thread">Продевание в петлю</option>
+            <option value="table">Контакт на коробке</option>
+          </optgroup>
+          <optgroup label="Self-Collision Lab">
+            <option value="loop">02C · Формирование петли</option>
+            <option value="cross">02C · Скрещение</option>
+            <option value="parallel">02C · Параллельные ветви</option>
+            <option value="slide">02C · Скольжение</option>
+            <option value="many">02C · Несколько витков</option>
+          </optgroup>
           <option value="wrap">02B · Цилиндрическая стойка</option>
           <option value="floor">02B · Плоскость</option>
           <option value="box">02B · Коробка</option>
@@ -72,6 +165,31 @@
           <option value="A3">A3 · Консоль</option>
           <option value="A4">A4 · Освобождение</option>
         </select>
+        <div id="audioDebug" hidden style="white-space:pre-line;font-size:11px;line-height:1.55;color:#8bddcb"></div>
+        <div id="duo" hidden>
+          <div class="hands"><button id="chooseLeft"><b>Q</b> Левая <small></small></button><button id="chooseRight"><b>E</b> Правая <small></small></button></div>
+          <div id="lift"></div>
+          <div class="keys"><span>Сменить руку</span><kbd>Tab</kbd><span>Отпустить руку / обе</span><kbd>R / Esc</kbd><span>Ракурсы · фокус</span><kbd>1–4 · F</kbd><span>Проекция · домой</span><kbd>O · Home</kbd><span>Сдвиг камеры</span><kbd>Space + WASD</kbd></div>
+          <button id="diagnose">Диагностика ↓</button>
+        </div>
+        <div id="materialPanel" hidden>
+          <div class="row">Материал <small id="constants"></small></div>
+          <div id="profile" class="switch" role="group" aria-label="Профиль материала">
+            <button>Flexible</button><button>Standard</button><button>Stiff</button>
+          </div>
+          <div id="loading" hidden>
+            <label class="row" for="pull">Тяга B <output id="newtons"></output></label>
+            <input type="range" id="pull" min="0" max="1.5" step="0.05" value="0" />
+            <button id="unload">Снять тягу</button>
+          </div>
+        </div>
+        <div id="anchors" hidden>
+          <div class="row"><span>Закрепить концы</span><small id="gripState">Свободно</small></div>
+          <div class="switch">
+            <button id="pinA" aria-pressed="false">A · свободен</button
+            ><button id="pinB" aria-pressed="false">B · свободен</button>
+          </div>
+        </div>
         <div id="legacy">
           <div class="row"><span>Решатель</span><small id="methodhint">совместный</small></div>
           <div class="switch" id="method">
@@ -79,13 +197,65 @@
           </div>
         </div>
         <div id="contactOptions">
-          <div class="row">Трение · μs / μk <small>XPBD-block</small></div>
-          <select id="friction" aria-label="Коэффициенты трения">
-            <option value="0,0">0 / 0 · Без трения</option>
-            <option value=".2,.15">0,20 / 0,15 · Малое</option>
-            <option selected value=".4,.3">0,40 / 0,30 · Базовое</option>
-            <option value=".65,.5">0,65 / 0,50 · Высокое</option>
-          </select>
+          <div class="muRow">
+            <div>
+              Трение
+              <label id="floorLabel" title="Смена пола перезапускает опыт"
+                ><input type="checkbox" checked id="floorOn" /><span id="floorText">Пол вкл.</span></label
+              >
+            </div>
+            <abbr title="Статическое трение">μs</abbr><abbr title="Кинетическое трение">μk</abbr>
+          </div>
+          <div class="muRow" id="ropeOptions">
+            <select id="friction" aria-label="Верёвка · набор коэффициентов">
+              <option selected disabled value="">Верёвка</option>
+              <option value="0,0">Без трения</option>
+              <option value=".2,.15">0,20 / 0,15 · Малое</option>
+              <option value=".4,.3">0,40 / 0,30 · Базовое</option>
+              <option value=".65,.5">0,65 / 0,50 · Высокое</option>
+            </select>
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              id="ropeS"
+              aria-label="Верёвка · статическое трение"
+              value="0.40"
+            />
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              id="ropeK"
+              aria-label="Верёвка · кинетическое трение"
+              value="0.30"
+            />
+          </div>
+          <div class="muRow" id="surfaceOptions">
+            <select id="surfacePreset" aria-label="Поверхность · набор коэффициентов">
+              <option selected disabled value="">Поверхность</option>
+              <option value="0,0">Без трения</option>
+              <option value=".2,.15">0,20 / 0,15 · Малое</option>
+              <option value=".4,.3">0,40 / 0,30 · Базовое</option>
+              <option value=".65,.5">0,65 / 0,50 · Высокое</option>
+            </select>
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              id="surfaceS"
+              aria-label="Поверхность · статическое трение"
+              value="0.40"
+            />
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              id="surfaceK"
+              aria-label="Поверхность · кинетическое трение"
+              value="0.30"
+            />
+          </div>
         </div>
         <div class="row">Сегменты</div>
         <div class="switch" id="grid">
@@ -94,13 +264,19 @@
         <div class="row checks">
           <label><input type="checkbox" checked id="points" /> Частицы</label
           ><label id="dampLabel"><input type="checkbox" id="damp" /> Демпфер A4</label>
-          <label id="markers"><input type="checkbox" checked id="showContacts" /> Контакты</label>
+          <label id="markers"
+            ><input type="checkbox" checked id="showContacts" /> <span id="pairLabel">Контакты</span></label
+          >
+          <label id="normalLabel"><input type="checkbox" checked id="normals" /> Нормали</label>
         </div>
         <label class="row" id="midLabel" style="justify-content: start"
           ><input type="checkbox" id="mid" /> Середина шага · A4 / XPBD-block</label
         >
         <hr />
-        <div class="eyebrow">Состояние верёвки</div>
+        <div class="eyebrow">
+          Состояние верёвки <button id="rejectLog" hidden>Скачать журнал отказов</button>
+          <button id="recording" title="Сохранить команды с начала опыта до текущего такта">Запись ↓ JSON</button>
+        </div>
         <div id="readings"></div>
         <hr />
         <div class="eyebrow">Энергия <span id="energyUnit">мДж</span></div>
@@ -109,7 +285,7 @@
       </aside>
     </main>
     <footer>
-      <span>Плетёный нейлон · демо <em>/</em> 1,44 м <em>/</em> 100 г</span><span id="perf"></span
+      <span id="materialSummary"></span><span id="perf"></span
       ><span>Δt 1/1920 с <em>/</em> 4 прохода</span>
     </footer>
     <script type="module" src="/src/main.ts"></script>
