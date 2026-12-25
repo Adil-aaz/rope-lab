@@ -74,7 +74,7 @@ export function lessons(host: Host) {
   catalog.innerHTML = `<section><div class="bookhead"><small>ROPE　 /　 ШКОЛА УЗЛОВ</small><button id="closebook">← Главное меню</button></div>
  <h2>Выбери узел</h2><div class="tabs"><button id="learn">Обучение</button><button id="practice">Практика</button><button id="challenge">Самопроверка</button></div><p id="modeIntro"></p>
  <div class="cards">${ids.map((k, i) => `<button id="${k}"><small>0${i + 1}　·　${knots[k].difficulty}</small>${portrait(k)}<strong>${knots[k].name}</strong><small>${knots[k].en}</small><span>${knots[k].intro}</span><b id="rank${k}"></b></button>`).join('')}</div>
- <div class="bookhead"><span>Две руки · мышь и клавиатура</span><button id="basics">Как управлять →</button></div><small id="offlineWarn"></small></section>`
+ <div class="bookhead"><span>Два захвата · высота колесом</span><button id="basics">Как управлять →</button></div><small id="offlineWarn"></small></section>`
   el('hud').insertAdjacentHTML(
     'afterbegin',
     `<div id="lesson" hidden>
@@ -175,6 +175,7 @@ export function lessons(host: Host) {
     const i = Math.max(0, m.index - d),
       q = saves[i]
     if (!q) return
+    hand.clearHistory()
     q.restore()
     m.rewind(i, q.level, q.tick)
     saves.length = i + 1
@@ -285,6 +286,17 @@ export function lessons(host: Host) {
   return {
     clear,
     stats,
+    saveGesture() {
+      const previous = m, index = m?.index ?? 0, level = m?.level ?? 0
+      const history = saves.slice(), tick = m?.last ?? 0
+      return () => {
+        if (!m || previous !== m) return
+        m.rewind(index, level, tick)
+        saves.splice(0, saves.length, ...history)
+        lastStep = -1
+        rendered = true
+      }
+    },
     scheduled(ghost: boolean) {
       if (!m) return
       m.synthetic = true
@@ -360,10 +372,25 @@ export function lessons(host: Host) {
             : m.verdict.status === 'INCORRECT'
               ? m.verdict.reason
               : ''
-        txt(
-          'tipK',
-          ready ? '' : wrong ? m.message : m.level ? m.step.tip : feedback || 'Esc · отпустить обе руки',
-        )
+        let tip = ready ? '' : wrong ? m.message : m.level ? m.step.tip : feedback || 'Esc · отпустить обе руки'
+        if (hand.spatial && !ready) {
+          const s = m.step
+          if (tip.includes('Выбери левую') || tip.includes('Другая точка')) tip='Освободи лишнюю точку через × и нажми на подсветку'
+          else if (!wrong && m.level) {
+            if (s.action === 'take') tip='Короткий клик по подсветке оставит захват'
+            else if (s.action === 'drop') tip='Нажми × на метке «'+(s.hand==='L'?'Круг':'Ромб')+'»'
+            else if (s.action === 'raise' && s.target) tip='Тяни за точку и крути колесо вверх · цель '+(s.target[1]-6)+' мм'
+            else if (s.action === 'release') tip='Нажми «Отпустить обе» и проверь результат'
+            else tip=tip.replace(/^[QE] · /,'').replace('левой рукой','за край')
+          } else if (!wrong && !feedback) tip='Нажми «Отпустить обе» для проверки'
+          tip=tip.replace('подними её левой рукой','приподними её колесом')
+          if (!wrong && m.level >= 2 && m.rim[1] && s.u===96 && s.frame>6 &&
+              ['under','enter','raise','exit','lower'].includes(s.action)) {
+            const pos=m.inside?(r.x[289]>m.height?'Над петлёй':'Внутри петли'):'Вне петли'
+            tip=pos+' · '+tip
+          }
+        }
+        txt('tipK',tip)
       }
       frames++
       guideMs += performance.now() - time

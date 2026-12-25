@@ -144,7 +144,7 @@ export class Guide {
       const [i, j] = m.rim
       this.line(i, j, '#caffee95', 2, true)
       this.line(i, Math.min(i + 7, j), mint, 4)
-      if (s.u === 96 && s.frame > 6)
+      if (s.u === 96 && s.frame > 6 && !document.body.classList.contains('newGrips'))
         this.label(
           x,
           y + 49,
@@ -154,10 +154,12 @@ export class Guide {
     }
     this.line(Math.max(0, u - 2), Math.min(96, u + 2), '#56d2ff99', 11)
     this.circle(x, y, 13 + 3 * Math.sin(phase * 6.28), blue)
-    this.label(
+    if (!document.body.classList.contains('newGrips') || s.action === 'take' || demo) this.label(
       x,
       y - 36,
-      (s.hand === 'L' ? 'Q · Левая' : 'E · Правая') + (s.action === 'drop' ? ' · R' : ''),
+      document.body.classList.contains('newGrips')
+        ? (s.hand === 'L' ? 'Круг' : 'Ромб') + (s.action === 'drop' ? ' · ×' : '')
+        : (s.hand === 'L' ? 'Q · Левая' : 'E · Правая') + (s.action === 'drop' ? ' · R' : ''),
       blue,
     )
     if (demo || m.level < 2 || !s.target) return
@@ -211,6 +213,7 @@ export class Guide {
       s.action === 'enter' ||
       s.action === 'exit'
     ) {
+      if (document.body.classList.contains('newGrips')) return
       const up = ty > 40
       this.label(
         len > 100 ? ex : x + 99,

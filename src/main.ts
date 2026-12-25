@@ -755,13 +755,7 @@ const game = shell(
   },
   params.has('legacy'),
 )
-const school = lessons({
-  view,
-  hand,
-  game,
-  pause: game.pause,
-  run: () => running,
-  save() {
+function saveFrame() {
     if (!(contact instanceof Manipulation)) throw Error('Missing grip state')
     const saved = checkpoint(r, contact, runner.serial),
       log = structuredClone(runner.log),
@@ -798,6 +792,19 @@ const school = lessons({
       failedStep = false
       game.reset()
       game.pause(false)
+    }
+  }
+const school = lessons({
+  view, hand, game, pause: game.pause, run: () => running, save: saveFrame,
+})
+hand.install({
+  pause: game.pause,
+  hints: () => input('hints').checked,
+  save() {
+    const restore = saveFrame(), rewind = school.saveGesture()
+    return () => {
+      restore()
+      rewind()
     }
   },
 })

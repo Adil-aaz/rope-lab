@@ -100,7 +100,7 @@ export function shell(host: Host, legacy: boolean) {
  <button id="prefs">${icon('settings')}<span>Настройки</span></button>
  </nav>
  </div>
- <div class="edition">04D <i></i> МАСТЕРСКАЯ</div>
+ <div class="edition">R01 <i></i> МАСТЕРСКАЯ</div>
  </div>
  <div id="hud">
  <div class="topLeft surface"><button id="flat">${icon('bench')}Стол</button><button id="withPost">${icon('peg')}Стойка</button></div>
@@ -378,6 +378,11 @@ export function shell(host: Host, legacy: boolean) {
       $('stopped').hidden = run
       $('stopped').querySelector('span')!.textContent = msg || 'Пауза'
       $('unpause').textContent = msg ? 'Сбросить' : 'Продолжить'
+    }
+    if (hand.spatial) {
+      $('flat').setAttribute('aria-pressed', String(c.mode === 'dual'))
+      $('withPost').setAttribute('aria-pressed', String(c.mode === 'bollard'))
+      return
     }
     const left = c.grip,
       right = c.right
