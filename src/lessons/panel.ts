@@ -309,7 +309,7 @@ export function lessons(host: Host) {
       el('knotTitle').innerHTML = portraits[m.knot] + knots[m.knot].name
       const rig = view.rig
       rig.switchLens(false)
-      rig.home(new Vector3(0, 0.012, 0.08), new Vector3(0, 1, 0.00001), 1.13)
+      rig.home(new Vector3(0, 0.012, 0.145), new Vector3(0, 1, 0.00001), 1.18)
       snapshot(r.ticks)
     },
     observe(r: Rope, log: Recording) {

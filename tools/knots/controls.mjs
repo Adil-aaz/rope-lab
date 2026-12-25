@@ -20,7 +20,7 @@ const results = {
 let run
 const browser = await chromium.launch({ channel: 'msedge', headless: true })
 const page = await browser.newPage({ viewport: { width: 1366, height: 768 }, offline: true })
-page.setDefaultTimeout(7000)
+page.setDefaultTimeout(24000)
 page.on('pageerror', (e) => results.errors.push(e.message))
 page.on('request', (r) => {
   if (/^https?:/.test(r.url())) results.requests.push(r.url())

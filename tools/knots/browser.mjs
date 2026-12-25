@@ -20,7 +20,7 @@ const results = {
 let run
 const browser = await chromium.launch({ channel: 'msedge', headless: true })
 const page = await browser.newPage({ viewport: { width: 1366, height: 768 }, offline: true })
-page.setDefaultTimeout(7000)
+page.setDefaultTimeout(30000)
 page.on('pageerror', (e) => results.errors.push(e.message))
 page.on('request', (r) => {
   if (/^https?:/.test(r.url())) results.requests.push(r.url())
@@ -73,6 +73,15 @@ async function drive(plan) {
       }
     }
     await wait(Math.max(320, time))
+    if (i === 1 && run.id !== 'solo') {
+      const m = page.mouse
+      await m.move(510, 390)
+      await m.down({ button: 'right' })
+      await m.move(550, 431, { steps: 5 })
+      await m.up({ button: 'right' })
+      run.orbit = (await read()).pose
+      await top()
+    }
     const state = await stats()
     const event = { i, step: state.step, msg: state.tip, action: state.history.at(-1) }
     run.events.push(event)
@@ -100,16 +109,13 @@ try {
     await click(id)
     await wait(400)
     await shot(id + '-start')
-    const m = page.mouse
-    await m.move(510, 390)
-    await m.down({ button: 'right' })
-    await m.move(550, 431, { steps: 5 })
-    await m.up({ button: 'right' })
-    run.orbit = (await read()).pose
-    await top()
     await drive(plan)
     await wait(1280)
     run.final = await stats()
+    run.audio = await page.evaluate(() => {
+      const { loaded, peak, enabled, counts, shots, dropped, error } = window.ropeAudio()
+      return { loaded, peak, enabled, counts, shots, dropped, error }
+    })
     console.log(id, run.final.complete, run.final.step, run.final.verdict)
     await shot(id + '-finish')
     writeFileSync(

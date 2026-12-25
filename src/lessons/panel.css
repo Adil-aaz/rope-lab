@@ -8,6 +8,10 @@
   overflow: auto;
   padding: 20px;
 }
+#hud #taskK,
+#hud #stepBar {
+  pointer-events: none;
+}
 #ropeGame:has(#catalog:not([hidden])) #titlePage > * {
   visibility: hidden;
 }
