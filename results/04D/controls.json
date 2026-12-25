@@ -1,0 +1,301 @@
+{
+  "sha256": "4ac73d5af9b1637b37b7478de37df0b130c96e31d389c8216e151f69867eb926",
+  "errors": [],
+  "requests": [],
+  "runs": [],
+  "errorCue": "Другая точка захвата · R и щёлкни по кольцу",
+  "initial": {
+    "knot": "K01",
+    "mode": "learn",
+    "step": 3,
+    "total": 18,
+    "tip": "",
+    "help": 2,
+    "complete": false,
+    "rank": 1,
+    "verdict": {
+      "status": "IN_PROGRESS",
+      "reason": "В руках",
+      "kind": "?",
+      "views": 0,
+      "witnesses": 0,
+      "compact": false,
+      "ms": 0.9000000059604645
+    },
+    "checks": 2,
+    "checkMs": 3.300000011920929,
+    "checkMax": 2.4000000059604645,
+    "observeMs": 8.000000029802322,
+    "guideMs": 100.20000013709068,
+    "frames": 135,
+    "checkpoints": 3,
+    "history": [
+      "0 · Восстановлен шаг 1",
+      "342 · ✓ Придержи левую ветвь",
+      "743 · ✓ Возьми красный конец"
+    ]
+  },
+  "ghost": {
+    "a": "ad0350885fc2b82657f5e60e83cd56d867c114f0500e54f8d0e554d0e41b317f",
+    "b": "ad0350885fc2b82657f5e60e83cd56d867c114f0500e54f8d0e554d0e41b317f",
+    "ticks": [
+      1080,
+      1080
+    ],
+    "step": [
+      3,
+      3
+    ],
+    "complete": false
+  },
+  "checkpoint": {
+    "step": 3,
+    "before": [
+      15,
+      96
+    ],
+    "after": [
+      15,
+      96
+    ],
+    "goals": [
+      [
+        -0.133760302789688,
+        0.006,
+        0.18499999999999994
+      ],
+      [
+        0.133760302789688,
+        0.006,
+        0.41
+      ]
+    ],
+    "side": "Right",
+    "shots": [
+      0,
+      0
+    ],
+    "pose": {
+      "center": [
+        0,
+        0.012,
+        0.145
+      ],
+      "dir": [
+        0,
+        0.99999999995,
+        0.000010000000413571115
+      ],
+      "span": 1.18,
+      "lens": "OrthographicCamera"
+    },
+    "rank": 1,
+    "ticks": [
+      1498,
+      982,
+      1109
+    ]
+  },
+  "off": {
+    "knot": "K01",
+    "mode": "learn",
+    "step": 3,
+    "total": 18,
+    "tip": "",
+    "help": 0,
+    "complete": false,
+    "rank": 1,
+    "verdict": {
+      "kind": "?",
+      "reason": "В руках",
+      "status": "IN_PROGRESS",
+      "views": 0,
+      "witnesses": 0,
+      "compact": false,
+      "ms": 0
+    },
+    "checks": 2,
+    "checkMs": 3.300000011920929,
+    "checkMax": 2.4000000059604645,
+    "observeMs": 16.69999998807907,
+    "guideMs": 532.1000001728535,
+    "frames": 490,
+    "checkpoints": 3,
+    "history": [
+      "0 · Восстановлен шаг 1",
+      "342 · ✓ Придержи левую ветвь",
+      "743 · ✓ Возьми красный конец",
+      "1691 · ✓ Приподними конец",
+      "743 · Восстановлен шаг 3",
+      "743 · Восстановлен шаг 3"
+    ]
+  },
+  "debug": "running · 0 гол. · пик 0.000 · пропуск 0\n—\nT 0.000 Н · N 0.000 Н · 0 пар\nСтол 0.000 Вт · трение 0.000 Вт · 0.000 м/с\n\n04D · {\n \"knot\": \"K01\",\n \"mode\": \"learn\",\n \"step\": 3,\n \"total\": 18,\n \"tip\": \"\",\n \"help\": 0,\n \"complete\": false,\n \"rank\": 1,\n \"verdict\": {\n  \"kind\": \"?\",\n  \"reason\": \"В руках\",\n  \"status\": \"IN_PROGRESS\",\n  \"views\": 0,\n  \"witnesses\": 0,\n  \"compact\": false,\n  \"ms\": 0\n },\n \"checks\": 2,\n \"checkMs\": 3.300000011920929,\n \"checkMax\": 2.4000000059604645,\n \"observeMs\": 17.799999982118607,\n \"guideMs\": 532.1000001728535,\n \"frames\": 490,\n \"checkpoints\": 3,\n \"history\": [\n  \"0 · Восстановлен шаг 1\",\n  \"342 · ✓ Придержи левую ветвь\",\n  \"743 · ✓ Возьми красный конец\",\n  \"1691 · ✓ Приподними конец\",\n  \"743 · Восстановлен шаг 3\",\n  \"743 · Восстановлен шаг 3\"\n ]\n}",
+  "free": {
+    "mission": null,
+    "calls": 17,
+    "ticks": 526,
+    "stage": 1,
+    "events": 1,
+    "side": "Left",
+    "dragging": false,
+    "endPoint": [
+      0.72,
+      0.006,
+      0
+    ],
+    "drawMs": 204.99999997019768,
+    "maxDebt": 0.1,
+    "pending": true,
+    "moving": false,
+    "batches": 42,
+    "ms": 452.09999990463257,
+    "roundtrip": 19.5,
+    "acceptedSubsteps": 526,
+    "rejectedAttempts": 0
+  },
+  "restarts": [
+    [
+      0,
+      1,
+      1,
+      1,
+      60300000
+    ],
+    [
+      1,
+      1,
+      1,
+      1,
+      60300000
+    ],
+    [
+      2,
+      1,
+      1,
+      1,
+      60300000
+    ],
+    [
+      3,
+      1,
+      1,
+      1,
+      60300000
+    ],
+    [
+      4,
+      1,
+      1,
+      1,
+      60300000
+    ],
+    [
+      5,
+      1,
+      1,
+      1,
+      60300000
+    ],
+    [
+      6,
+      1,
+      1,
+      1,
+      60300000
+    ],
+    [
+      7,
+      1,
+      1,
+      1,
+      60300000
+    ],
+    [
+      8,
+      1,
+      1,
+      1,
+      60300000
+    ],
+    [
+      9,
+      1,
+      1,
+      1,
+      60300000
+    ],
+    [
+      10,
+      1,
+      1,
+      1,
+      60300000
+    ],
+    [
+      11,
+      1,
+      1,
+      1,
+      60300000
+    ],
+    [
+      12,
+      1,
+      1,
+      1,
+      60300000
+    ],
+    [
+      13,
+      1,
+      1,
+      1,
+      60300000
+    ]
+  ],
+  "audio": {
+    "enabled": true,
+    "state": "running",
+    "loaded": true,
+    "error": "",
+    "peak": 0,
+    "counts": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "practice": {
+    "knot": "K01",
+    "mode": "practice",
+    "step": 1,
+    "total": 18,
+    "tip": "",
+    "help": 0,
+    "complete": false,
+    "rank": 1,
+    "verdict": {
+      "kind": "?",
+      "reason": "Возьми верёвку",
+      "status": "IN_PROGRESS",
+      "views": 0,
+      "witnesses": 0,
+      "compact": false,
+      "ms": 0
+    },
+    "checks": 0,
+    "checkMs": 0,
+    "checkMax": 0,
+    "observeMs": 0,
+    "guideMs": 0.19999998807907104,
+    "frames": 3,
+    "checkpoints": 1,
+    "history": []
+  }
+}
