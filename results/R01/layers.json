@@ -1,0 +1,19 @@
+{
+  "hash": "126fb22e67bd64a6813fa2ae26ce481b076f8e08a910666475fc082cb35613e1",
+  "edge": "159.0.4402.78",
+  "errors": [],
+  "requests": [],
+  "checks": [
+    "B persisted after reload",
+    "binding persisted after reload",
+    "right mouse retains a pull",
+    "undo acquisition",
+    "two depth choices at the same crossing",
+    "explicit layer can select the lower strand",
+    "offline and no page error"
+  ],
+  "labels": [
+    "Ближняя · 12 мм",
+    "Дальше 2 · 0 мм"
+  ]
+}
