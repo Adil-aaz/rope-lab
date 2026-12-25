@@ -94,13 +94,13 @@ export function shell(host: Host, legacy: boolean) {
  <nav aria-label="Главное меню">
  <button id="enter">${icon('bench')}<span>Свободная мастерская</span>${icon('arrow')}</button>
  <button id="continue" disabled>${icon('resume')}<span>Продолжить</span><small>Нет сессии</small></button>
- <button id="train">${icon('learn')}<span>Начать обучение</span><small>Управление</small></button>
- <button disabled>${icon('tasks')}<span>Практические задания</span><small>Скоро ${icon('lock')}</small></button>
- <button disabled>${icon('knot')}<span>Коллекция узлов</span><small>Скоро ${icon('lock')}</small></button>
+ <button id="train">${icon('learn')}<span>Научиться вязать</span><small>2 узла</small></button>
+ <button id="tasks">${icon('tasks')}<span>Практика</span></button>
+ <button id="knots">${icon('knot')}<span>Самопроверка</span></button>
  <button id="prefs">${icon('settings')}<span>Настройки</span></button>
  </nav>
  </div>
- <div class="edition">04B <i></i> МАСТЕРСКАЯ</div>
+ <div class="edition">04D <i></i> МАСТЕРСКАЯ</div>
  </div>
  <div id="hud">
  <div class="topLeft surface"><button id="flat">${icon('bench')}Стол</button><button id="withPost">${icon('peg')}Стойка</button></div>
@@ -173,7 +173,8 @@ export function shell(host: Host, legacy: boolean) {
     view.configure(active, s.quality, s.shadows, s.sensitivity)
     if (screen === 'menu' && view.backend !== 'WebGL 2') {
       $('enter').textContent = 'Для мастерской нужен WebGL 2'
-      for (const id of ['enter', 'train', 'continue']) ($(id) as HTMLButtonElement).disabled = true
+      for (const id of ['enter', 'tasks', 'knots', 'train', 'continue'])
+        ($(id) as HTMLButtonElement).disabled = true
     }
     if (!legacy && screen === 'lab') document.body.classList.add('developer')
     else document.body.classList.remove('developer')
@@ -189,7 +190,7 @@ export function shell(host: Host, legacy: boolean) {
     configure()
     host.select(mode)
     lastRun = undefined
-    phase = tour || (!s.done && s.hints) ? 1 : 0
+    phase = document.body.classList.contains('tying') ? 0 : tour || (!s.done && s.hints) ? 1 : 0
     if (tour) {
       s.hints = true
       field('hints').checked = true
@@ -471,6 +472,7 @@ export function shell(host: Host, legacy: boolean) {
       return modal || boundary
     },
     start,
+    pause,
     menu,
     hud,
     dev,

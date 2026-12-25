@@ -1,0 +1,284 @@
+#catalog {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+  background: linear-gradient(110deg, #140d09fa, #20150de0);
+  overflow: auto;
+  padding: 20px;
+}
+#ropeGame:has(#catalog:not([hidden])) #titlePage > * {
+  visibility: hidden;
+}
+#catalog {
+  background: linear-gradient(105deg, #140d09f5, #20150dbc);
+}
+#hud:has(#successK:not([hidden])) #successK {
+  bottom: 30px;
+}
+#hud .showing #successK {
+  display: none !important;
+}
+#catalog section {
+  width: min(690px, 95vw);
+}
+#ropeGame #catalog button {
+  padding: 10px 16px;
+  justify-content: center;
+}
+#catalog h2 {
+  margin: 10px 0 14px;
+  font:
+    500 clamp(32px, 5vh, 54px) Georgia,
+    serif;
+}
+.bookhead,
+.tabs,
+.cards,
+#successK > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+#catalog small,
+#lesson small,
+.bookhead {
+  color: var(--gold);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+}
+#catalog .tabs {
+  justify-content: start;
+  border-bottom: 1px solid #dfbb7833;
+}
+#catalog .tabs [aria-pressed='true'],
+#successK button {
+  background: #eec78820;
+  color: var(--gold);
+  box-shadow: inset 0 -2px var(--gold);
+}
+#catalog p {
+  min-height: 24px;
+  color: #e4d9c9;
+}
+#ropeGame #catalog .cards button {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 21px 28px 18px;
+  gap: 5px;
+  border: 1px solid #ebc17d59;
+  border-radius: 12px;
+  background: linear-gradient(140deg, #54382080, #23160fa8);
+}
+#ropeGame #catalog .cards button:hover {
+  border-color: var(--gold);
+  background: #603d248c;
+}
+#catalog .cards {
+  align-items: stretch;
+  margin: 14px 0;
+}
+#catalog .cards svg {
+  width: 100%;
+  height: clamp(84px, 17vh, 154px);
+  filter: drop-shadow(0 4px 5px #130b08);
+}
+#catalog .cards strong {
+  font:
+    500 27px Georgia,
+    serif;
+}
+#catalog .cards span {
+  font-size: 14px;
+  margin: 6px 0;
+  min-height: 42px;
+}
+#catalog .cards b {
+  margin-top: auto;
+  padding-top: 12px;
+  color: #9fe4c6;
+  font-weight: 500;
+  border-top: 1px solid #dfbb7833;
+  width: 100%;
+}
+#catalog .bookhead button {
+  color: var(--gold);
+}
+#guidance {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.tying #hud .topLeft,
+.tying #hud #hintLine,
+.tying #hud #targetCue,
+.tying #compare,
+.tying #hud #depthTag,
+.tying #hud:has(.showing) :is(#stopped, #handsHud, .topRight),
+.showing #toolsK,
+.showing #lessonTitle {
+  display: none !important;
+}
+#ropeGame #lessonTitle {
+  left: 26px;
+  top: 24px;
+  display: block;
+  padding: 8px 15px;
+  min-width: 196px;
+}
+#lessonTitle strong {
+  display: flex;
+  align-items: center;
+  font:
+    500 21px Georgia,
+    serif;
+  gap: 10px;
+  margin-top: 3px;
+}
+#ropeGame #lessonTitle svg {
+  width: 45px;
+  height: 32px;
+}
+#lesson .surface {
+  background: #1a120deb;
+}
+#stepBar,
+#taskK,
+#demoTools,
+#successK {
+  left: 50%;
+  transform: translateX(-50%);
+  justify-content: center;
+}
+#stepBar,
+#taskK,
+#successK {
+  flex-direction: column;
+  padding: 10px 20px;
+  white-space: nowrap;
+}
+#stepBar {
+  top: 24px;
+  gap: 9px;
+}
+#stepBar i {
+  height: 3px;
+  width: 142px;
+  background: #f8e7c12b;
+}
+#stepBar b {
+  display: block;
+  height: 3px;
+  background: #94e1c4;
+  transition: width 0.3s;
+}
+#taskK {
+  bottom: 92px;
+  text-align: center;
+  border-radius: 10px;
+}
+#taskK b {
+  font-size: 18px;
+  font-weight: 600;
+}
+#taskK span {
+  font-size: 14px;
+  color: #e3d8c5;
+}
+#taskK.warn span {
+  color: #ffcc83;
+}
+#taskK.good b:before {
+  content: '✓  ';
+  color: #9de8b5;
+}
+#toolsK,
+#levelsK {
+  flex-direction: column;
+  top: 45%;
+  transform: translateY(-50%);
+  align-items: stretch;
+  padding: 7px;
+  right: 26px;
+}
+#levelsK {
+  right: 216px;
+  padding: 12px;
+}
+#toolsK hr {
+  border: 0;
+  border-top: 1px solid #edca823d;
+  width: 100%;
+  margin: 3px 0;
+}
+#lesson .surface button {
+  padding: 8px 11px;
+  font-size: 14px;
+}
+#toolsK button:first-child,
+#levelsK small {
+  color: var(--gold);
+}
+#demoTools {
+  bottom: 31px;
+}
+#successK {
+  bottom: 96px;
+  gap: 8px;
+  font-size: 14px;
+}
+#successK strong {
+  font-size: 18px;
+  color: #a7f3ca;
+}
+#hud:has(#successK:not([hidden])) #toolsK,
+#hud:has(#stopped:not([hidden])) #lesson:not(.showing) {
+  display: none;
+}
+#hud:has(#successK:not([hidden])) #handsHud {
+  display: none;
+}
+#ropeGame [hidden] {
+  display: none !important;
+}
+.tying.developer #audioDebug {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-height: 710px) {
+  #hud #handsHud {
+    bottom: 9px;
+  }
+  #taskK {
+    bottom: 68px;
+    padding: 6px 15px;
+  }
+  #lesson .surface button {
+    padding: 6px 9px;
+  }
+  #catalog .cards svg {
+    height: 88px;
+  }
+  #catalog h2 {
+    font-size: 32px;
+  }
+}
+@media (max-width: 960px) {
+  #toolsK {
+    right: 8px;
+  }
+  #stepBar {
+    top: 10px;
+  }
+  #lessonTitle {
+    left: 10px !important;
+    top: 10px !important;
+  }
+  #lesson .surface button {
+    font-size: 12px;
+  }
+}
