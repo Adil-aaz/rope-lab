@@ -26,18 +26,13 @@ export class Pairs {
     const { base, n, box: b, keys } = this
     this.reach = reach
     keys.length = 0
-    // Consecutive capsules share an endpoint. Compute its swept bounds once.
-    // Only the construction order changes, not the boxes or traversal order.
-    for (let k = 0; k < 3; k++) {
-      let low = Math.min(old[k], x[k]), high = Math.max(old[k], x[k])
-      for (let i = 0, j = k + 3, u = 6 * base + k; i < n; i++, j += 3, u += 6) {
-        const nextLow = Math.min(old[j], x[j]), nextHigh = Math.max(old[j], x[j])
-        b[u] = Math.min(low, nextLow)
-        b[u + 3] = Math.max(high, nextHigh)
-        low = nextLow
-        high = nextHigh
+    for (let i = 0; i < n; i++)
+      for (let k = 0; k < 3; k++) {
+        const j = 3 * i + k,
+          u = 6 * (base + i) + k
+        b[u] = Math.min(old[j], old[j + 3], x[j], x[j + 3])
+        b[u + 3] = Math.max(old[j], old[j + 3], x[j], x[j + 3])
       }
-    }
     for (let i = base - 1; i > 0; i--) {
       if (this.first[i] >= n) continue
       for (let k = 0; k < 3; k++) {
