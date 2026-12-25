@@ -1,3 +1,6 @@
+import { lessons } from './lessons/panel.ts'
+import { checkpoint, Session } from './physics/session.ts'
+import { openBend } from './lessons/start.ts'
 import { AudioEngine } from './game/audio.ts'
 import { shell } from './game/shell.ts'
 import { Runner, replayInWorker } from './runner.ts'
@@ -173,7 +176,7 @@ function reset() {
           id,
           n,
           dual
-            ? workshopMaterial(game.classic)
+            ? workshopMaterial(!school.active && game.classic)
             : id === 'tension' && profile === 'Flexible' && !game.classic
               ? workshopMaterial()
               : id === 'hands' || isSample(id)
@@ -184,6 +187,7 @@ function reset() {
         ? sceneC(id, n)
         : demo(id, n)
     r = trial.r
+    if (id === 'dual' && school.active) openBend(r)
     contact = trial.c
     el('constants').textContent = 'EA ' + r.mat.EA + ' Н · EI ' + Math.round(r.mat.EI * 1e6) + ' мкН·м²'
     configureContact()
@@ -238,6 +242,10 @@ function reset() {
     (mid ? '   /   MIDPOINT' : '')
   el('methodhint').textContent = method === 'XPBD-block' ? 'совместный' : 'локальный'
   view.home(id, r)
+  if (school.active) {
+    if (id !== 'dual' || n !== 96) school.clear()
+    else school.reset(r)
+  }
   play(true)
   sample()
   display()
@@ -571,6 +579,7 @@ runner.worker.onmessage = ({ data }: MessageEvent<Reply>) => {
     return
   }
   if (!runner.commit(r, contact, data)) return
+  if (!data.error && runner.log && school.active) school.observe(r, runner.log)
   sound.receive(data.audio)
   if (pendingMove.length) {
     const now = performance.now()
@@ -645,9 +654,11 @@ function frame(t: number) {
   sound.update(view.rig.camera)
   if (game.lab && !params.has('legacy') && !(frames % 6)) {
     el('audioDebug').hidden = false
-    el('audioDebug').textContent = sound.debug()
+    el('audioDebug').textContent =
+      sound.debug() + (school.active ? '\n04D · ' + JSON.stringify(school.stats(), null, 1) : '')
   }
   if (game.playing && contact instanceof Manipulation) game.hud(r, contact)
+  if (school.active) school.frame(r, t)
   if (runner.inspect) runner.drawMs += performance.now() - drawStart
   frames++
   if (t - then > 600) {
@@ -674,6 +685,7 @@ if (new URLSearchParams(location.search).has('inspect')) {
     Object.defineProperty(window, 'ropeQueue', {
       value: (commands: TrialCommand[], end: number) => {
         reset()
+        school.scheduled(params.has('profileGhost'))
         script = structuredClone(commands)
         until = end
         prev = performance.now()
@@ -686,6 +698,8 @@ if (new URLSearchParams(location.search).has('inspect')) {
   Object.defineProperty(window, 'ropePackets', { value: () => runner.packets.map((a) => a.slice()) })
   Object.defineProperty(window, 'ropeTiming', {
     value: () => ({
+      mission: school.stats(),
+      calls: view.calls,
       ticks: r.ticks,
       stage: game.stage,
       events: runner.log?.events.length,
@@ -741,6 +755,59 @@ const game = shell(
   },
   params.has('legacy'),
 )
+function saveFrame() {
+    if (!(contact instanceof Manipulation)) throw Error('Missing grip state')
+    const saved = checkpoint(r, contact, runner.serial),
+      log = structuredClone(runner.log),
+      chosen = hand.chosen
+    const rig = view.rig,
+      pose = rig.pose,
+      lens = rig.camera === rig.perspective
+    // During worker computation a newer pointer goal can be pending.
+    // Only store the last accepted input with this checkpoint.
+    const inp = log?.events.at(-1)?.input,
+      hands = saved.state.bench?.dual?.hands
+    if (inp && hands) {
+      if (hands[0] && inp.grip) hands[0].goal = [...inp.grip.goal]
+      if (hands[1] && inp.dual?.right) hands[1].goal = [...inp.dual.right.goal]
+      if (saved.state.bench?.grip && inp.grip) saved.state.bench.grip.goal = [...inp.grip.goal]
+    }
+    return () => {
+      hand.stop()
+      play(false)
+      sound.clear()
+      const restored = new Session(structuredClone(saved))
+      r = restored.r
+      contact = restored.c
+      runner.reset(r, restored.c)
+      runner.serial = saved.serial
+      runner.lastGrip = restored.c.grip
+      runner.log = structuredClone(log)
+      runner.lastInput = inp ? JSON.stringify(inp) : ''
+      rig.cancel()
+      rig.switchLens(lens)
+      rig.apply(pose)
+      hand.choose(chosen)
+      trace.length = 0
+      failedStep = false
+      game.reset()
+      game.pause(false)
+    }
+  }
+const school = lessons({
+  view, hand, game, pause: game.pause, run: () => running, save: saveFrame,
+})
+hand.install({
+  pause: game.pause,
+  hints: () => input('hints').checked,
+  save() {
+    const restore = saveFrame(), rewind = school.saveGesture()
+    return () => {
+      restore()
+      rewind()
+    }
+  },
+})
 input('speed').value = '1'
 input('scene').value = id
 if (game.lab) reset()

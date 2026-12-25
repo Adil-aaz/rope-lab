@@ -1,0 +1,75 @@
+{
+  "hash": "126fb22e67bd64a6813fa2ae26ce481b076f8e08a910666475fc082cb35613e1",
+  "prior": "fa567d5923cf9c67362ffd5deaa50aed799f3a4da8aab6dc48dbbd0a8771d604",
+  "checks": [
+    "two retained",
+    "release just one",
+    "undo release",
+    "offline and no page error",
+    "C temporary pull releases",
+    "C Space retains a temporary pull",
+    "switch C to B with retained point",
+    "B pull retains both points",
+    "third point rejected",
+    "world lift 6mm at oblique view",
+    "fine lift 1.2mm",
+    "camera locked during click to move",
+    "second click parks point",
+    "camera unlocked between gestures",
+    "wheel outside drag zooms",
+    "Ctrl+Z restores a released grip",
+    "classic retained",
+    "classic Q and R",
+    "Escape restores x/v, time, grips, side, pose and recording",
+    "pointercancel restores x/v, time, grips, side, pose and recording",
+    "blur restores x/v, time, grips, side, pose and recording",
+    "blur pauses and discards stale worker reply",
+    "offline and no page error",
+    "K01 via mouse in hybrid",
+    "offline and no page error",
+    "K01 via mouse in rings",
+    "offline and no page error",
+    "K02 via mouse in hybrid",
+    "offline and no page error",
+    "K01 via mouse in hybrid",
+    "offline and no page error"
+  ],
+  "replays": [
+    {
+      "name": "hybrid",
+      "status": "CORRECT",
+      "end": 24396,
+      "retries": 6,
+      "hash": "29e95f6439e390c9432c195cf2b34143f500a3a8c5a9c90026b7170c10ee6380"
+    },
+    {
+      "name": "rings",
+      "status": "CORRECT",
+      "end": 24387,
+      "retries": 8,
+      "hash": "c245654767197f4738640ffe5c98d82dcdad9c5f9dfb71f9b20f4591526518c3"
+    },
+    {
+      "name": "K02",
+      "status": "CORRECT",
+      "end": 19799,
+      "retries": 0,
+      "hash": "635af5296f16cc607e14b28aba5208e1eff1486c7eda1890df4607f451aba449"
+    },
+    {
+      "name": "demo",
+      "status": "CORRECT",
+      "end": 41058,
+      "retries": 0,
+      "hash": "9aebeabd059dd7bc3b6829ee1282ed80698310ba40ad344c37449c6761d3b66b"
+    }
+  ],
+  "movie": {
+    "duration": 22.775,
+    "width": 1366,
+    "height": 768,
+    "frames": 156,
+    "sha": "66c7d60418103b4d5b0121f07841e533d68227cadfa01ef89740ea114af6cc75",
+    "peak": 0.6688613891601562
+  }
+}

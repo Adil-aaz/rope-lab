@@ -1,0 +1,56 @@
+{
+  "hash": "4ac73d5af9b1637b37b7478de37df0b130c96e31d389c8216e151f69867eb926",
+  "reports": [
+    {
+      "id": "K01",
+      "commands": 45,
+      "ticks": 23264,
+      "released": true,
+      "retries": 0,
+      "strain": 0.009873362370727667,
+      "verdict": {
+        "status": "CORRECT",
+        "reason": "Структура подтверждена",
+        "kind": "K01",
+        "views": 22,
+        "witnesses": 19,
+        "compact": true,
+        "ms": 25.568699999999808
+      }
+    },
+    {
+      "id": "K02",
+      "commands": 58,
+      "ticks": 17873,
+      "released": true,
+      "retries": 10,
+      "strain": 0.020027468435650286,
+      "verdict": {
+        "status": "CORRECT",
+        "reason": "Структура подтверждена",
+        "kind": "K02",
+        "views": 22,
+        "witnesses": 5,
+        "compact": true,
+        "ms": 5.774600000004284
+      }
+    },
+    {
+      "id": "solo",
+      "commands": 45,
+      "ticks": 21863,
+      "released": true,
+      "retries": 2,
+      "strain": 0.013566089975789897,
+      "verdict": {
+        "status": "CORRECT",
+        "reason": "Структура подтверждена",
+        "kind": "K01",
+        "views": 22,
+        "witnesses": 21,
+        "compact": true,
+        "ms": 4.9297999999980675
+      }
+    }
+  ]
+}

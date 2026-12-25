@@ -525,6 +525,9 @@ export function viewer(host: HTMLElement) {
       }
       return block.visible ? obstacle : undefined
     },
+    get calls() {
+      return render?.info.render.calls ?? 0
+    },
     backend: render ? 'WebGL 2' : 'CPU 3D',
   }
 }

@@ -6,3 +6,9 @@ artifacts/Rope-04A.html -text -diff linguist-generated=true
 artifacts/Rope-04B.html -text -diff linguist-generated=true
 *.mp3 binary
 *.wav binary
+artifacts/Rope-04D.html -text -diff linguist-generated=true
+artifacts/R01/Rope-R01.html -text -diff linguist-generated=true
+results/R01/raw-*.json -diff linguist-generated=true
+*.webm binary
+src/lessons/ghost.json -diff linguist-generated=true
+results/04D/corpus/*.json -diff linguist-generated=true

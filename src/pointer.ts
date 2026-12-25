@@ -1,3 +1,4 @@
+import { grips, type GripHost } from './game/grips.ts'
 import { MOUSE, Vector2, Vector3 } from 'three'
 import { DragPlane, selectPoint } from './camera.ts'
 import type { viewer } from './view.ts'
@@ -8,6 +9,7 @@ type State = { r: Rope; c: Manipulation }
 const el = (id: string) => document.getElementById(id)!
 export function pointer(view: ReturnType<typeof viewer>, current: () => State | null, rope: () => Rope) {
   const { rig, canvas, point, controls } = view
+  let desk: ReturnType<typeof grips> | undefined
   const vec = new Vector3()
   let active = -1,
     drag: DragPlane | null = null,
@@ -31,6 +33,7 @@ export function pointer(view: ReturnType<typeof viewer>, current: () => State | 
   const keys = new Set<string>()
   const isDual = () => twoHands(current()?.c.mode ?? '')
   function stop() {
+    desk?.stop()
     const id = active
     active = hover = -1
     drag = null
@@ -46,6 +49,7 @@ export function pointer(view: ReturnType<typeof viewer>, current: () => State | 
     chosen = h
   }
   function release() {
+    desk?.reset()
     stop()
     keys.clear()
     chosen = 'Left'
@@ -75,7 +79,7 @@ export function pointer(view: ReturnType<typeof viewer>, current: () => State | 
   canvas.addEventListener(
     'pointerdown',
     (e) => {
-      if (blocked) return
+      if (blocked || desk?.enabled()) return
       const s = current()
       hover = -1
       if (e.button !== 0 || active >= 0 || e.shiftKey || e.metaKey || e.ctrlKey) return
@@ -114,7 +118,7 @@ export function pointer(view: ReturnType<typeof viewer>, current: () => State | 
   canvas.addEventListener(
     'pointermove',
     (e) => {
-      if (blocked) return
+      if (blocked || desk?.enabled()) return
       const s = current()
       if (!s) return
       if (e.pointerId === active) {
@@ -139,7 +143,7 @@ export function pointer(view: ReturnType<typeof viewer>, current: () => State | 
   canvas.addEventListener(
     'wheel',
     (e) => {
-      if (blocked) return
+      if (blocked || desk?.enabled()) return
       const s = current()
       if (active < 0) {
         consume(e)
@@ -215,7 +219,7 @@ export function pointer(view: ReturnType<typeof viewer>, current: () => State | 
   }
   window.addEventListener('blur', () => {
     keys.clear()
-    end()
+    if (!desk?.enabled()) end()
   })
   window.addEventListener('keyup', (e) => keys.delete(e.code))
   for (const side of sides) el('choose' + side).onclick = () => choose(side)
@@ -297,7 +301,7 @@ export function pointer(view: ReturnType<typeof viewer>, current: () => State | 
       el('lift').textContent = 'Кольцо — захват · крест — цель'
   }
   window.addEventListener('keydown', (e) => {
-    if (blocked || e.defaultPrevented) return
+    if (blocked || desk?.enabled() || e.defaultPrevented) return
     if (isDual()) {
       if (e.ctrlKey || e.metaKey || e.altKey || e.target instanceof HTMLInputElement) return
       const k = e.code
@@ -351,7 +355,8 @@ export function pointer(view: ReturnType<typeof viewer>, current: () => State | 
     if (!s) return
     const { r, c } = s
     if (game && isDual()) {
-      dualDraw(r, c)
+      if (desk?.enabled()) desk.draw(s)
+      else dualDraw(r, c)
       return
     }
     for (const key of ['A', 'B']) {
@@ -384,6 +389,7 @@ export function pointer(view: ReturnType<typeof viewer>, current: () => State | 
   }
   function mode(dual: boolean) {
     layer.hidden = !dual
+    desk?.configure()
     controls.mouseButtons.RIGHT = dual ? MOUSE.ROTATE : MOUSE.PAN
     el('lift').textContent = ''
   }
@@ -392,9 +398,18 @@ export function pointer(view: ReturnType<typeof viewer>, current: () => State | 
     release,
     stop,
     choose,
+    install(host: GripHost) {
+      desk = grips(view, {
+        ...host, current, select: choose, chosen: () => chosen,
+        gain: () => depthGain, active: () => game && isDual(), locked: () => blocked,
+      })
+    },
+    get spatial() { return !!desk?.enabled() },
+    clearHistory() { desk?.reset() },
     configure(inGame: boolean, lock: boolean, depth: number) {
       game = inGame
       blocked = lock
+      desk?.configure()
       depthGain = inGame ? depth : 1
       if (lock) {
         stop()
@@ -408,7 +423,7 @@ export function pointer(view: ReturnType<typeof viewer>, current: () => State | 
       return drag?.depth ?? 0
     },
     get hover() {
-      return hover
+      return desk?.enabled() ? desk.hover : hover
     },
     mode,
     navigate,
@@ -417,7 +432,7 @@ export function pointer(view: ReturnType<typeof viewer>, current: () => State | 
       return chosen
     },
     get moving() {
-      return active >= 0
+      return desk?.enabled() ? desk.moving : active >= 0
     },
   }
 }

@@ -1,0 +1,58 @@
+.newGrips #handsHud, .newGrips #markersLR, .newGrips #hintLine, .newGrips #targetCue, .newGrips #depthTag,
+#hud:has(.showing, #successK:not([hidden])) #gripDesk, #hud:has(#stopped:not([hidden])) #gripDesk {display:none!important}
+#gripDesk {position:absolute;inset:0;pointer-events:none;font-size:14px}
+#gripLines {position:absolute;inset:0;pointer-events:none}
+#gripDesk .surface, #gripHint, #gripDesk .gripTag {
+  background:linear-gradient(155deg,#202e2ef5,#152323f5);
+  border:1px solid #afbdab50;box-shadow:0 3px 13px #1a0c0633;
+  border-radius:9px
+}
+#gripDesk button {padding:9px 12px; min-height:37px;justify-content:center;white-space:nowrap}
+#gripDesk button[aria-pressed=true] {background:#c0ebd81f;color:#aaebd8}
+#gripDock {bottom:18px;left:50%;transform:translateX(-50%)}
+#gripDesk #dropBoth {background:#e9c48b;color:#202827;font-weight:650}
+#gripDesk #dropBoth:disabled {opacity:.5}
+#gripCamera {bottom:18px;left:20px}
+#gripDesk #gripCamera button {padding:9px}
+#gripHint {position:absolute;bottom:80px;left:50%;transform:translateX(-50%);padding:9px 16px;white-space:nowrap}
+.tying #gripHint {bottom:23px;left:auto;right:17px;transform:none;font-size:13px}
+#gripMeter {display:block;left:24px;top:50%;width:196px;transform:translateY(-50%);padding:12px;pointer-events:none}
+#gripMeter .meterTop, #gripMeter .nudge {display:flex;justify-content:space-between;align-items:center}
+#gripMeter .meterTop b {font-size:17px}
+#gripMeter .meterTop span,#gripMeter small {color:#c0d5cf}
+#gripMeter #distance {font-size:18px;font-variant-numeric:tabular-nums;margin-top:8px}
+#gripMeter #sideView {display:block;width:100%;height:auto;margin-top:4px}
+#gripMeter .nudge {margin-top:10px;gap:4px}
+#gripMeter .nudge button {padding:6px 9px;flex:1;background:#ffffff10}
+#gripMeter .nudge button:hover {background:#ffffff25}
+#gripDesk .gripTag {position:absolute;display:flex;left:0;top:0;align-items:center;color:#a0deff;will-change:transform}
+#gripDesk .gripTag.Right {color:#9ae6c6}
+#gripDesk .gripTag.chosen {border-color:currentColor}
+#gripDesk .gripTag button {font-weight:650;font-size:14px;min-height:33px;padding:5px 10px}
+#gripDesk .gripTag button+button {font-size:19px;line-height:1;border-left:1px solid #fff3}
+#gripDesk .gripTag button+button:hover {color:#fff;background:#a44c36}
+#layerList {display:flex;flex-direction:column;align-items:stretch}
+#keySet summary {cursor:pointer;color:#e7c18a;padding:9px 0}
+#preferences #keySet button {padding:3px 15px;background:#ffffff12}
+#gripMode {max-width:200px}
+#hud:has(#gripDesk:not([hidden])) #taskK {bottom:80px;pointer-events:none}
+@media(max-width:1240px){
+ #gripCamera {bottom:77px;left:14px;width:196px;flex-wrap:wrap}
+ #gripDesk #gripCamera button {font-size:13px;min-height:28px;padding:6px}
+ #gripMeter {left:14px}
+ .tying #gripHint {max-width:220px;white-space:normal}
+}
+@media(max-width:1020px){
+ .tying #gripHint {bottom:156px}
+ #gripMeter {width:158px;left:10px;padding:8px}
+ #gripMeter .nudge button {padding:4px;font-size:12px}
+ #gripDock {bottom:8px}
+ #gripDock button {font-size:13px;padding:6px}
+}
+@media(max-height:680px){
+ #gripDock,#gripCamera {bottom:10px}
+ #hud:has(#gripDesk:not([hidden])) #taskK {bottom:64px}
+}
+@media(max-width:1240px) and (max-height:680px){
+ #gripCamera {bottom:72px}
+}
