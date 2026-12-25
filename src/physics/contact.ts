@@ -127,25 +127,36 @@ export class Contact {
   }
   // Each horizontal support has one scalar multiplier, no shared endpoints.
   // Remove its previous correction before reprojecting, including unloading.
+  // Plane normals affect only their own node. Its tangential solve also
+  // reads only that node. Keep all arithmetic and both accumulator orders
+  // identical, but combine the scans and retire old tangents on liftoff.
   plane(r: Rope, rad: number, final: boolean) {
-    const { x, w, n } = r,
-      { budgets: B, rows, active } = this
+    const { x, old, w, n, h } = r,
+      { budgets: B, tangents: T, rows, active } = this
     active.length = 0
-    for (let i = 0, j = 1; i <= n; i++, j += 3) {
-      if (B[j]) {
-        x[j] -= w[i] * B[j]
-        B[j] = rows[i].lambda = 0
+    for (let i = 0, j = 0; i <= n; i++, j += 3) {
+      const y = j + 1
+      if (B[y]) {
+        x[y] -= w[i] * B[y]
+        B[y] = rows[i].lambda = 0
       }
-      if (x[j] >= rad - 1e-14) continue
-      if (!w[i]) throw Error('Fixed support penetrates obstacle')
-      const f = rows[i]
-      f.set(x[j], 0, 1, 0)
-      f.first = i
-      B[j] = f.lambda = (rad - x[j]) / w[i]
-      x[j] += w[i] * B[j]
-      active.push(f)
+      if (x[y] < rad - 1e-14) {
+        if (!w[i]) throw Error('Fixed support penetrates obstacle')
+        const f = rows[i]
+        f.set(x[y], 0, 1, 0)
+        f.first = i
+        B[y] = f.lambda = (rad - x[y]) / w[i]
+        x[y] += w[i] * B[y]
+        active.push(f)
+        if (final) {
+          this.load += f.lambda / (h * h)
+          if (f.t) this.interior++
+        }
+      }
+      if (!this.staticMu || (!B[y] && !T[j] && !T[y] && !T[j + 2])) continue
+      this.frictionNode(x, old, w[i], h, B, T, j, final)
     }
-    this.friction(r, final, true)
+    if (final) this.count = active.length
   }
   friction(r: Rope, final: boolean, plane = false) {
     const { x, old, w, h } = r
@@ -161,48 +172,51 @@ export class Contact {
     for (let i = 0; i <= r.n; i++) {
       const j = 3 * i
       if (!B[j + 1] && (plane || (!B[j] && !B[j + 2])) && !T[j] && !T[j + 1] && !T[j + 2]) continue
-      const W = w[i],
-        L = Math.sqrt(B[j] ** 2 + B[j + 1] ** 2 + B[j + 2] ** 2)
-      if (!L || !W) {
-        if (T[j] || T[j + 1] || T[j + 2])
-          for (let k = j; k < j + 3; k++) {
-            x[k] -= W * T[k]
-            T[k] = 0
-          }
-        continue
-      }
-      const X = x[j] - old[j] - W * T[j],
-        Y = x[j + 1] - old[j + 1] - W * T[j + 1],
-        Z = x[j + 2] - old[j + 2] - W * T[j + 2]
-      const d = (X * B[j] + Y * B[j + 1] + Z * B[j + 2]) / (L * L)
-      const tx = X - d * B[j],
-        ty = Y - d * B[j + 1],
-        tz = Z - d * B[j + 2]
-      const slip = Math.sqrt(tx * tx + ty * ty + tz * tz)
-      const required = slip / W
-      const stick = required <= this.staticMu * L
-      const impulse = stick ? required : this.kineticMu * L
-      const scale = slip > 0 ? -impulse / slip : 0
-      T[j] = scale * tx
-      T[j + 1] = scale * ty
-      T[j + 2] = scale * tz
-      x[j] = old[j] + X + W * T[j]
-      x[j + 1] = old[j + 1] + Y + W * T[j + 1]
-      x[j + 2] = old[j + 2] + Z + W * T[j + 2]
-      if (final) {
-        const work =
-          (T[j] * (x[j] - old[j]) +
-            T[j + 1] * (x[j + 1] - old[j + 1]) +
-            T[j + 2] * (x[j + 2] - old[j + 2])) /
-          (h * h)
-        this.positive = Math.max(this.positive, work)
-        // An exact stick has no tangential displacement. Retain its
-        // unrounded work above for the independent sign check.
-        if (!stick) this.D -= work
-        this.traction += impulse / (h * h)
-        if (stick) this.stuck++
-        else this.sliding++
-      }
+      this.frictionNode(x, old, w[i], h, B, T, j, final)
+    }
+  }
+  private frictionNode(x: Float64Array, old: Float64Array, W: number, h: number,
+    B: Float64Array, T: Float64Array, j: number, final: boolean) {
+    const L = Math.sqrt(B[j] ** 2 + B[j + 1] ** 2 + B[j + 2] ** 2)
+    if (!L || !W) {
+      if (T[j] || T[j + 1] || T[j + 2])
+        for (let k = j; k < j + 3; k++) {
+          x[k] -= W * T[k]
+          T[k] = 0
+        }
+      return
+    }
+    const X = x[j] - old[j] - W * T[j],
+      Y = x[j + 1] - old[j + 1] - W * T[j + 1],
+      Z = x[j + 2] - old[j + 2] - W * T[j + 2]
+    const d = (X * B[j] + Y * B[j + 1] + Z * B[j + 2]) / (L * L)
+    const tx = X - d * B[j],
+      ty = Y - d * B[j + 1],
+      tz = Z - d * B[j + 2]
+    const slip = Math.sqrt(tx * tx + ty * ty + tz * tz)
+    const required = slip / W
+    const stick = required <= this.staticMu * L
+    const impulse = stick ? required : this.kineticMu * L
+    const scale = slip > 0 ? -impulse / slip : 0
+    T[j] = scale * tx
+    T[j + 1] = scale * ty
+    T[j + 2] = scale * tz
+    x[j] = old[j] + X + W * T[j]
+    x[j + 1] = old[j + 1] + Y + W * T[j + 1]
+    x[j + 2] = old[j + 2] + Z + W * T[j + 2]
+    if (final) {
+      const work =
+        (T[j] * (x[j] - old[j]) +
+          T[j + 1] * (x[j + 1] - old[j + 1]) +
+          T[j + 2] * (x[j + 2] - old[j + 2])) /
+        (h * h)
+      this.positive = Math.max(this.positive, work)
+      // An exact stick has no tangential displacement. Retain its
+      // unrounded work above for the independent sign check.
+      if (!stick) this.D -= work
+      this.traction += impulse / (h * h)
+      if (stick) this.stuck++
+      else this.sliding++
     }
   }
   // Split the nominal step rather than clipping velocities. Accept only
