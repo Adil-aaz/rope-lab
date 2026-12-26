@@ -1,0 +1,90 @@
+[
+  {
+    "name": "K01",
+    "ticks": 18090,
+    "hash": "8028cfb974722c53166b8304d5ecc6ea9304fde16261ed5defc2ab2f786b2058",
+    "trace": "d3295c30203c3fda9ddc3ac043a0bdebec53d03cc3691bca7c76dfccd051c9b9",
+    "retries": 0
+  },
+  {
+    "name": "K02",
+    "ticks": 12250,
+    "hash": "f057876856218a3c9f9001f13c3bbdc76b9659ca346d941586f698d3b928b8db",
+    "trace": "757b9fc90bb21279e3186f94a8b507e4b19359473b9c6811f34ecf6f9ee88366",
+    "retries": 3
+  },
+  {
+    "name": "S09",
+    "ticks": 1690,
+    "hash": "21400955b6ae45ff9631473f42088eeb3e867c4930c0f21442e1bf4980d6ab06",
+    "trace": "c7cc89ca7c22fc2d499e53449d25665425847ea0ed71ab413a09b65e333d15a3",
+    "retries": 1
+  },
+  {
+    "name": "post",
+    "ticks": 900,
+    "hash": "43efe748e373758598e34a6795c32db3e46224dd999a0f9d7b511bf3b9ceefad",
+    "trace": "c9f735b75b2f164585fab6e762c6c3e645fd9e11c2566ca710f97fd24222e1dd",
+    "retries": 0
+  },
+  {
+    "name": "straight",
+    "ticks": 900,
+    "hash": "983549bc1cf2e28195231acf0fa3b3a629ea8205c6fb1d52dd2752e7e843a2f6",
+    "trace": "edca83fdaac16b466e32fa1820e4b8e8942a9c68b60a6ed25c90b78093339f87",
+    "retries": 0
+  },
+  {
+    "name": "bundle904",
+    "ticks": 1690,
+    "hash": "9b6ce0105da06f47c705dd469726ad451b47cd935cab5531a61cbf7aaa34deca",
+    "trace": "d24adc60ebc2f19df48b388d08ece09fcb801074a7fb93d798cc5efed3fe055f",
+    "retries": 0
+  },
+  {
+    "name": "bundle905",
+    "ticks": 1690,
+    "hash": "dd114f93c3bc794f9efc5c96f275770ff9cb56b48e0ff11030e5fa4defbfe40a",
+    "trace": "0908cd1d58d5eb9fef9f98ca6109150dd54c613204cb5dfd9aa614ecdb814f79",
+    "retries": 0
+  },
+  {
+    "name": "bundle906",
+    "ticks": 1690,
+    "hash": "571df628a823ac63f68fffb058489a0de88185387612c9e80a7fa24431005b00",
+    "trace": "fb21356c4ff7617dfdd0c694aacbe952987fa8a71aa17c628a3aafd1413d56e9",
+    "retries": 0
+  },
+  {
+    "name": "mouse-hybrid",
+    "ticks": 24396,
+    "hash": "29e95f6439e390c9432c195cf2b34143f500a3a8c5a9c90026b7170c10ee6380",
+    "trace": "0f6b0d503d3deb0ed4b5e81b004cb1f9569e33c3ff7463d551a315fa562b138e",
+    "retries": 6,
+    "verdict": "CORRECT"
+  },
+  {
+    "name": "mouse-rings",
+    "ticks": 24387,
+    "hash": "c245654767197f4738640ffe5c98d82dcdad9c5f9dfb71f9b20f4591526518c3",
+    "trace": "f3aa92afa9e20c4efddf91e0a8087307085d916d329e74f31c94837ac4b499fa",
+    "retries": 8,
+    "verdict": "CORRECT"
+  },
+  {
+    "name": "mouse-K02",
+    "ticks": 19799,
+    "hash": "635af5296f16cc607e14b28aba5208e1eff1486c7eda1890df4607f451aba449",
+    "trace": "635e48e84d7c3bc3ecb35e732a866e5790e2fbb557b667c943fa7bd1382997f6",
+    "retries": 0,
+    "verdict": "CORRECT"
+  },
+  {
+    "name": "mouse-demo",
+    "ticks": 41058,
+    "hash": "9aebeabd059dd7bc3b6829ee1282ed80698310ba40ad344c37449c6761d3b66b",
+    "trace": "9984522966ba1e47c5fbaf3cc79a3d6f164f5d78d982b2b3a769271be23758bc",
+    "retries": 0,
+    "verdict": "CORRECT"
+  }
+]

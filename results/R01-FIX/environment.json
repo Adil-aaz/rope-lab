@@ -1,0 +1,43 @@
+{
+  "base": "c56c95c04f8147b06f41d86bae789bb0c15908a7",
+  "implementation": "bd3a407",
+  "series": "ASUS diagnostic, one A then one B, independent 10 minute runs",
+  "model": "TUF Gaming FX705GM_FX705GM",
+  "cpu": "Intel Core i7-8750H",
+  "ramBytes": 17019486208,
+  "os": "Windows 11",
+  "display": {
+    "physical": [
+      1920,
+      1080
+    ],
+    "hz": 60
+  },
+  "adapters": [
+    "Intel UHD Graphics 630",
+    "NVIDIA GeForce GTX 1060"
+  ],
+  "activeWebGL": "Intel UHD Graphics 630 via ANGLE D3D11, see runs[0].device in A.json and B.json",
+  "power": "AC at controls for both long runs. Not continuous telemetry. Excluded paired-mixed-power.json after switch.",
+  "controlNearEndB": {
+    "batteryStatus": 2,
+    "hz": 60,
+    "cimCurrentClockMHz": 2208
+  },
+  "dynamicClockHistory": "UNKNOWN",
+  "temperature": "UNKNOWN",
+  "powerDraw": "UNKNOWN",
+  "thermalThrottling": "UNKNOWN",
+  "edge": "159.0.4402.78",
+  "node": "v24.16.0",
+  "viewport": [
+    1366,
+    768
+  ],
+  "dpr": 1,
+  "quality": "Medium",
+  "audio": true,
+  "headless": true,
+  "target": "Lenovo V15 G3 IAP 8 GB",
+  "targetStatus": "BLOCKED"
+}

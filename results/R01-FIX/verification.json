@@ -1,0 +1,122 @@
+{
+  "ref": "c56c95c04f8147b06f41d86bae789bb0c15908a7",
+  "hashes": {
+    "artifacts/R01/Rope-R01.html": "126fb22e67bd64a6813fa2ae26ce481b076f8e08a910666475fc082cb35613e1",
+    "artifacts/R01-FIX/Rope-R01-FIX.html": "551dd3b189f9f58f4b9f991211d6b3b1305c9daffaa36050b490b747dbb883fc"
+  },
+  "unit": {
+    "archived": 166,
+    "added": 3,
+    "passed": 169
+  },
+  "interactions": {
+    "smoke": 4,
+    "gestures": 21,
+    "layers": 7,
+    "hybrid": 2,
+    "rings": 2,
+    "K02": 2
+  },
+  "launch": {
+    "status": 200,
+    "blockedHttpFilterRequests": 1,
+    "fileRequests": [],
+    "errors": [],
+    "sha256": "551dd3b189f9f58f4b9f991211d6b3b1305c9daffaa36050b490b747dbb883fc"
+  },
+  "browser": {
+    "suites": 8,
+    "archivedReplays": 15,
+    "maxDx": 0,
+    "maxDv": 0
+  },
+  "energy": {
+    "equal": 24,
+    "E02": 0.10638014614675932,
+    "E04": 0.7450648600376121,
+    "axialLoss": 0.8686475046574194
+  },
+  "classifier": {
+    "files": 46,
+    "summary": [
+      {
+        "id": "K01",
+        "TP": 16,
+        "FP": 0,
+        "TN": 20,
+        "FN": 0,
+        "UNKNOWN": 8,
+        "positive": 16,
+        "negative": 28,
+        "unknownFraction": 0.18181818181818182,
+        "recall": 1
+      },
+      {
+        "id": "K02",
+        "TP": 16,
+        "FP": 0,
+        "TN": 20,
+        "FN": 0,
+        "UNKNOWN": 8,
+        "positive": 16,
+        "negative": 28,
+        "unknownFraction": 0.18181818181818182,
+        "recall": 1
+      }
+    ]
+  },
+  "bunches": [
+    [
+      903,
+      1,
+      [
+        "UNKNOWN",
+        "UNKNOWN"
+      ]
+    ],
+    [
+      904,
+      0,
+      [
+        "UNKNOWN",
+        "UNKNOWN"
+      ]
+    ],
+    [
+      905,
+      0,
+      [
+        "UNKNOWN",
+        "UNKNOWN"
+      ]
+    ],
+    [
+      906,
+      0,
+      [
+        "UNKNOWN",
+        "UNKNOWN"
+      ]
+    ]
+  ],
+  "parity": {
+    "traces": 12,
+    "ticks": 148540,
+    "mouseLogs": 4
+  },
+  "diagnosticExceptions": [
+    "S09"
+  ],
+  "ipc": [
+    {
+      "file": "artifacts/R01/Rope-R01.html",
+      "maxOutstanding": 1,
+      "includingCancelled": 1
+    },
+    {
+      "file": "artifacts/R01-FIX/Rope-R01-FIX.html",
+      "maxOutstanding": 1,
+      "includingCancelled": 1
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "hash": "551dd3b189f9f58f4b9f991211d6b3b1305c9daffaa36050b490b747dbb883fc",
+  "edge": "159.0.4402.78",
+  "errors": [],
+  "requests": [],
+  "checks": [
+    "C temporary pull releases",
+    "C Space retains a temporary pull",
+    "switch C to B with retained point",
+    "B pull retains both points",
+    "third point rejected",
+    "world lift 6mm at oblique view",
+    "fine lift 1.2mm",
+    "camera locked during click to move",
+    "second click parks point",
+    "camera unlocked between gestures",
+    "wheel outside drag zooms",
+    "Ctrl+Z restores a released grip",
+    "classic retained",
+    "classic Q and R",
+    "Escape restores x/v, time, grips, side, pose and recording",
+    "pointercancel restores x/v, time, grips, side, pose and recording",
+    "audio running before blur",
+    "blur restores x/v, time, grips, side, pose and recording",
+    "blur pauses and discards stale worker reply",
+    "no repeated voice or audible residual during pause",
+    "offline and no page error"
+  ],
+  "Escape": {
+    "matches": true,
+    "t": 435,
+    "pending": false
+  },
+  "pointercancel": {
+    "matches": true,
+    "t": 616,
+    "pending": false
+  },
+  "blur": {
+    "matches": true,
+    "t": 798,
+    "pending": false
+  },
+  "pausedAudio": {
+    "peak": 0,
+    "configured": true,
+    "enabled": false,
+    "loaded": true,
+    "responses": 0,
+    "active": 0
+  }
+}

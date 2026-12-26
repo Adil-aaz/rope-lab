@@ -1,0 +1,12 @@
+{
+  "hash": "551dd3b189f9f58f4b9f991211d6b3b1305c9daffaa36050b490b747dbb883fc",
+  "edge": "159.0.4402.78",
+  "errors": [],
+  "requests": [],
+  "checks": [
+    "two retained",
+    "release just one",
+    "undo release",
+    "offline and no page error"
+  ]
+}

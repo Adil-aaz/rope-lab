@@ -1,0 +1,36 @@
+{
+  "targetAccepted": false,
+  "platform": "ASUS",
+  "rows": [
+    {
+      "mode": "quick",
+      "versions": [
+        "artifacts/R01/Rope-R01.html",
+        "artifacts/R01-FIX/Rope-R01-FIX.html"
+      ],
+      "rows": [
+        11,
+        11
+      ],
+      "json": 20,
+      "pageErrors": [],
+      "issues": [
+        "S09"
+      ]
+    },
+    {
+      "mode": "04D-R01-quick",
+      "versions": [
+        "artifacts/Rope-04D.html",
+        "artifacts/R01/Rope-R01.html"
+      ],
+      "rows": [
+        7,
+        7
+      ],
+      "json": 10,
+      "pageErrors": [],
+      "issues": null
+    }
+  ]
+}
