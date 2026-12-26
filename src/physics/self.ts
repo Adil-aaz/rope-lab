@@ -34,6 +34,7 @@ export class Pair extends Closest {
       Z * nz +
       Math.min(0, u * nx + v * ny + w * nz) -
       Math.max(0, p * nx + q * ny + r * nz)
+    if (gap <= d) return false
     const scale =
       1 +
       Math.abs(X) +
@@ -67,13 +68,21 @@ export class Pair extends Closest {
   }
   apply(r: Rope, x: number, y: number, z: number) {
     const { s, t, i, j } = this
-    for (let k = 0; k < 4; k++) {
-      const a = k < 2 ? i + k : j + k - 2,
-        b = r.w[a] * (k === 0 ? 1 - s : k === 1 ? s : k === 2 ? t - 1 : -t)
-      r.x[3 * a] += b * x
-      r.x[3 * a + 1] += b * y
-      r.x[3 * a + 2] += b * z
-    }
+    const p = r.x, w = r.w, a = 3 * i, b = 3 * j
+    const l0 = w[i] * (1 - s), l1 = w[i + 1] * s
+    const r0 = w[j] * (t - 1), r1 = w[j + 1] * -t
+    p[a] += l0 * x
+    p[a + 1] += l0 * y
+    p[a + 2] += l0 * z
+    p[a + 3] += l1 * x
+    p[a + 4] += l1 * y
+    p[a + 5] += l1 * z
+    p[b] += r0 * x
+    p[b + 1] += r0 * y
+    p[b + 2] += r0 * z
+    p[b + 3] += r1 * x
+    p[b + 4] += r1 * y
+    p[b + 5] += r1 * z
   }
   normal(r: Rope, i: number, j: number, depth: number) {
     this.prepare(r, i, j)
@@ -243,6 +252,16 @@ export class SelfContact {
     if (this.profile) this.timing.broad += performance.now() - t
     return keys
   }
+  // Only material indices survive a sweep. Spatial data is measured again
+  // against the current iterate. Rebind after every row swap and new query.
+  private append(key: number, n: number) {
+    const k = this.candidates.length
+    const f = this.rows[k] ?? (this.rows[k] = new Pair())
+    f.i = Math.floor(key / n)
+    f.j = key % n
+    f.lambda = 0
+    this.candidates.push(key)
+  }
   project(r: Rope, p: number) {
     this.beforeProjection?.(r, p)
     const D = this.D,
@@ -253,9 +272,7 @@ export class SelfContact {
       for (const key of this.candidates) this.seen.add(key)
       for (const key of this.find(r, 0.0005))
         if (!this.seen.has(key)) {
-          const row = this.rows[this.candidates.length]
-          if (row) row.lambda = 0
-          this.candidates.push(key)
+          this.append(key, r.n)
         }
     }
     this.sweep(r, p)
@@ -264,10 +281,7 @@ export class SelfContact {
       for (let sweep = 0; sweep < 16; sweep++) {
         let worst = 0
         for (let k = 0; k < this.candidates.length; k++) {
-          const key = this.candidates[k],
-            row = this.rows[k]
-          const i = Math.floor(key / r.n),
-            j = key % r.n
+          const row = this.rows[k], i = row.i, j = row.j
           if (!row.lambda && row.separated(r.x, 3 * i, 3 * j, r.mat.diameter)) continue
           const gap = r.mat.diameter - this.tmp.measure(r.x, i, j)
           if (gap > worst) worst = Math.max(worst, gap - this.allowance(r, i, j))
@@ -303,16 +317,13 @@ export class SelfContact {
     const keys = this.candidates
     if (!p) {
       keys.length = 0
-      for (const key of this.find(r, 0.0005)) keys.push(key)
+      for (const key of this.find(r, 0.0005)) this.append(key, r.n)
     }
     // Time scans in groups between reactions. A clock read per rejected
     // candidate can cost more than the distance calculation itself.
     let t = profile ? performance.now() : 0
     for (let k = 0; k < keys.length; k++) {
-      const key = keys[k],
-        i = Math.floor(key / r.n),
-        j = key % r.n
-      const f = rows[k] ?? (rows[k] = new Pair())
+      const f = rows[k], i = f.i, j = f.j
       if (p && !f.lambda && f.separated(r.x, 3 * i, 3 * j, d)) continue
       // Linearise at the coupled iterate before removing this row. Measuring
       // the normal in the unconstrained state can change nearest features
@@ -391,7 +402,7 @@ export class SelfContact {
           z = 0
         for (let k = 0; k < 4; k++) {
           const index = 3 * (k < 2 ? f.i + k : f.j + k - 2),
-            a = [1 - f.s, f.s, f.t - 1, -f.t][k]
+            a = k === 0 ? 1 - f.s : k === 1 ? f.s : k === 2 ? f.t - 1 : -f.t
           x += a * (r.x[index] - r.old[index])
           y += a * (r.x[index + 1] - r.old[index + 1])
           z += a * (r.x[index + 2] - r.old[index + 2])
