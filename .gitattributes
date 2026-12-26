@@ -8,6 +8,10 @@ artifacts/Rope-04B.html -text -diff linguist-generated=true
 *.wav binary
 artifacts/Rope-04D.html -text -diff linguist-generated=true
 artifacts/R01/Rope-R01.html -text -diff linguist-generated=true
+artifacts/R01-FIX/*.html -text -diff linguist-generated=true
+results/R01-FIX/raw-*.json -diff linguist-generated=true
+tools/r01fix/*.wasm binary
+Lenovo-R01-FIX.cmd text eol=crlf
 results/R01/raw-*.json -diff linguist-generated=true
 *.webm binary
 src/lessons/ghost.json -diff linguist-generated=true

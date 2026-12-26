@@ -100,7 +100,7 @@ export function shell(host: Host, legacy: boolean) {
  <button id="prefs">${icon('settings')}<span>Настройки</span></button>
  </nav>
  </div>
- <div class="edition">R01 <i></i> МАСТЕРСКАЯ</div>
+ <div class="edition">R01-FIX <i></i> МАСТЕРСКАЯ</div>
  </div>
  <div id="hud">
  <div class="topLeft surface"><button id="flat">${icon('bench')}Стол</button><button id="withPost">${icon('peg')}Стойка</button></div>

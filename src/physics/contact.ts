@@ -130,7 +130,7 @@ export class Contact {
   plane(r: Rope, rad: number, final: boolean) {
     const { x, w, n } = r,
       { budgets: B, rows, active } = this
-    active.length = 0
+    let count = 0
     for (let i = 0, j = 1; i <= n; i++, j += 3) {
       if (B[j]) {
         x[j] -= w[i] * B[j]
@@ -143,13 +143,16 @@ export class Contact {
       f.first = i
       B[j] = f.lambda = (rad - x[j]) / w[i]
       x[j] += w[i] * B[j]
-      active.push(f)
+      active[count++] = f
     }
+    active.length = count
     this.friction(r, final, true)
   }
   friction(r: Rope, final: boolean, plane = false) {
     const { x, old, w, h } = r
-    const { budgets: B, tangents: T } = this
+    const { budgets: B, tangents: T, staticMu, kineticMu } = this
+    let positive = this.positive, loss = this.D, traction = this.traction
+    let stuck = this.stuck, sliding = this.sliding
     if (final) {
       this.count = this.active.length
       for (const f of this.active) {
@@ -161,8 +164,8 @@ export class Contact {
     for (let i = 0; i <= r.n; i++) {
       const j = 3 * i
       if (!B[j + 1] && (plane || (!B[j] && !B[j + 2])) && !T[j] && !T[j + 1] && !T[j + 2]) continue
-      const W = w[i],
-        L = Math.sqrt(B[j] ** 2 + B[j + 1] ** 2 + B[j + 2] ** 2)
+      const W = w[i], bx = B[j], by = B[j + 1], bz = B[j + 2]
+      const L = Math.sqrt(bx ** 2 + by ** 2 + bz ** 2)
       if (!L || !W) {
         if (T[j] || T[j + 1] || T[j + 2])
           for (let k = j; k < j + 3; k++) {
@@ -174,14 +177,14 @@ export class Contact {
       const X = x[j] - old[j] - W * T[j],
         Y = x[j + 1] - old[j + 1] - W * T[j + 1],
         Z = x[j + 2] - old[j + 2] - W * T[j + 2]
-      const d = (X * B[j] + Y * B[j + 1] + Z * B[j + 2]) / (L * L)
-      const tx = X - d * B[j],
-        ty = Y - d * B[j + 1],
-        tz = Z - d * B[j + 2]
+      const d = (X * bx + Y * by + Z * bz) / (L * L)
+      const tx = X - d * bx,
+        ty = Y - d * by,
+        tz = Z - d * bz
       const slip = Math.sqrt(tx * tx + ty * ty + tz * tz)
       const required = slip / W
-      const stick = required <= this.staticMu * L
-      const impulse = stick ? required : this.kineticMu * L
+      const stick = required <= staticMu * L
+      const impulse = stick ? required : kineticMu * L
       const scale = slip > 0 ? -impulse / slip : 0
       T[j] = scale * tx
       T[j + 1] = scale * ty
@@ -195,14 +198,21 @@ export class Contact {
             T[j + 1] * (x[j + 1] - old[j + 1]) +
             T[j + 2] * (x[j + 2] - old[j + 2])) /
           (h * h)
-        this.positive = Math.max(this.positive, work)
+        positive = Math.max(positive, work)
         // An exact stick has no tangential displacement. Retain its
         // unrounded work above for the independent sign check.
-        if (!stick) this.D -= work
-        this.traction += impulse / (h * h)
-        if (stick) this.stuck++
-        else this.sliding++
+        if (!stick) loss -= work
+        traction += impulse / (h * h)
+        if (stick) stuck++
+        else sliding++
       }
+    }
+    if (final) {
+      this.positive = positive
+      this.D = loss
+      this.traction = traction
+      this.stuck = stuck
+      this.sliding = sliding
     }
   }
   // Split the nominal step rather than clipping velocities. Accept only

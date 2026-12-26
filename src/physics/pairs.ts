@@ -57,7 +57,9 @@ export class Pairs {
       u = a * 6,
       v = b * 6,
       d = this.reach
-    for (let k = 0; k < 3; k++) if (t[u + k] - t[v + k + 3] > d || t[v + k] - t[u + k + 3] > d) return
+    if (t[u] - t[v + 3] > d || t[v] - t[u + 3] > d ||
+        t[u + 1] - t[v + 4] > d || t[v + 1] - t[u + 4] > d ||
+        t[u + 2] - t[v + 5] > d || t[v + 2] - t[u + 5] > d) return
     if (a >= this.base && b >= this.base) this.keys.push((a - this.base) * this.n + b - this.base)
     else if (a <= b && a < this.base) {
       this.visit(2 * a, b)

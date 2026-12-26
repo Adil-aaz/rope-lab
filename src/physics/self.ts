@@ -160,7 +160,9 @@ export class SelfContact {
   private previous: Float64Array[]
   private fraction = 1
   private candidates: number[] = []
-  private seen: Set<number> = new Set()
+  // A per-query membership table, never a cache of positions or contacts.
+  // Use a sparse fallback for large research meshes.
+  private readonly seen: Uint8Array | Set<number>
 
   tree: Pairs
   solver: Bending
@@ -198,6 +200,7 @@ export class SelfContact {
     return this.candidates.length
   }
   constructor(r: Rope) {
+    this.seen = r.n <= 512 ? new Uint8Array(r.n * r.n) : new Set<number>()
     this.tree = new Pairs(r.n, r.l, r.mat.diameter)
     this.solver = new Bending(r.n)
     this.previous = [r.old, r.stretch, r.bend, r.axis].map((a) => a.slice())
@@ -268,12 +271,17 @@ export class SelfContact {
       positive = this.positive
     // Retain row indices across iterations even when the BVH order changes.
     if (p === passes - 1 && this.count) {
-      this.seen.clear()
-      for (const key of this.candidates) this.seen.add(key)
-      for (const key of this.find(r, 0.0005))
-        if (!this.seen.has(key)) {
-          this.append(key, r.n)
-        }
+      const seen = this.seen
+      const found = this.find(r, 0.0005)
+      if (seen instanceof Uint8Array) {
+        seen.fill(0)
+        for (const key of this.candidates) seen[key] = 1
+        for (const key of found) if (!seen[key]) this.append(key, r.n)
+      } else {
+        seen.clear()
+        for (const key of this.candidates) seen.add(key)
+        for (const key of found) if (!seen.has(key)) this.append(key, r.n)
+      }
     }
     this.sweep(r, p)
     this.afterProjection?.(r, p)

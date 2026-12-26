@@ -258,6 +258,9 @@ export function workshop(renderer: T.WebGLRenderer) {
   for (const [mat, list] of groups) {
     const geo = mergeGeometries(list)!
     const m = new T.Mesh(geo, mat)
+    // Populate the depth buffer before shading the opaque room behind the
+    // bench. The tabletop, fixtures and translucent passes keep their depth.
+    if (mat === surface) m.renderOrder = -1
     m.updateMatrix()
     m.matrixAutoUpdate = false
     scene.add(m)
